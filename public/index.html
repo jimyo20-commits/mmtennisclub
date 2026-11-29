@@ -3135,7 +3135,7 @@ const ONB_GO={
    {f:()=>kid("서브게임 세이브율"),m:`<b>서브게임 세이브율</b> — 내가 서브한 게임을 우리 팀이 지킨 비율이에요. 파트너 도움도 포함돼요 🛡️`},
    {f:()=>kid("구간별 분석"),m:`<b>구간별 분석</b> — 경기 초반·중반·후반 중 언제 강한지 보여줘요. 초록은 잘한 구간, 빨강은 아쉬운 구간이에요`},
    {f:()=>kid("경기 흐름"),m:`<b>경기 흐름</b> — 점수가 난 순서대로 위닝과 범실을 보여줘요. ▶는 한 경기의 시작, ◀는 끝이에요. 몰아친 구간을 찾아보세요 🔍`},
-   {f:()=>{const k=kid("진행별 위닝");return k&&(k.firstElementChild||k)},m:`<b>진행별 분포</b> — 경기가 진행되면서 득점과 범실이 어디에 몰렸는지 그래프로 보여줘요 📈`},
+   {f:()=>{const k=kid("진행별 위닝");return k&&(k.querySelector("svg")||k.firstElementChild||k)},m:`<b>진행별 그래프</b> — 파랑 선은 우리 팀, 빨강 선은 상대 팀 득점이에요. 진한 선은 점수 차이고, 초록 점은 내 위닝, 주황 점은 내 범실이에요 📈`},
    {f:()=>{const s=sumEl();return s&&s.querySelector("details>div>ul")},m:`마지막으로 <b>강점과 보완점</b>을 짧게 정리해 줘요. 다음 연습 때 참고하세요 ✍️`}],"an")},
  dr:()=>{showVote=false;drillOpen();drillWho=null;const ok=()=>[...document.querySelectorAll("button[onclick^=drillToggle]")].some(e=>e.getClientRects().length);
   const pick=k=>{drillK=k;render();return ok()};
