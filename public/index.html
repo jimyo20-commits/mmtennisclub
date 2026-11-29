@@ -3118,7 +3118,7 @@ const ONB=[
  {k:"an",t:"내 분석 구경하기",d:"내 서브·위닝·범실이 한눈에 보여요. 재밌어요 📊",go:"tab='analysis';render()",ok:(m,o)=>!!o.an},
  {k:"dr",t:"드릴 하나 체크해 보기",d:"쉬운 1단계부터! 연습하고 '연습완료'만 눌러요 🎾",go:"drillOpen()",ok:m=>Object.keys((S.drills||{})[m.id]||{}).length>0}];
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
-function onbCard(){const m=onbMe();if(!m)return "";const o=(S.onb||{})[m.id]||{};const done=ONB.map(x=>x.ok(m,o)),n=done.filter(Boolean).length,all=n===ONB.length;
+function onbCard(){const m=onbMe();if(!m||!isAdmin())return "";/* 일단 운영자에게만 표시 — 전체 공개 때 isAdmin 조건만 빼면 됨 */const o=(S.onb||{})[m.id]||{};const done=ONB.map(x=>x.ok(m,o)),n=done.filter(Boolean).length,all=n===ONB.length;
   if(o.x)return `<div style="text-align:right;margin:0 0 6px"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:11px" onclick="onbReopen()">❓ 시작 가이드</button></div>`;
   const nm=esc(m.name);
   if(all)return `<div class="panel" style="border:2px solid #16a34a;text-align:center"><div style="font-size:30px">🎉</div><h2 style="margin:4px 0">${nm}님, 시작 가이드 완료!</h2><p style="margin:0 0 10px;font-size:13px;color:var(--muted)">이제 무명회 앱 고수예요. 궁금한 건 언제든 ❓ 시작 가이드로 다시 볼 수 있어요.</p><button class="btn" style="width:100%" onclick="onbClose()">좋아요, 닫기</button></div>`;
