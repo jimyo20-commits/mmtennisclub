@@ -3123,7 +3123,20 @@ const ONB=[
 const ONB_GO={
  ag:()=>{showVote=false;tab="mine";render();coachOn("input[onchange^=setAge]","나이를 여기에 적어 주세요!","ag")},
  vt:()=>{showVote=true;render();coachOn(".sheet .row button:not([disabled])","참석·미정·불참 중 하나를 눌러요! 투표하면 +"+POINT+"P가 쌓여요","vt")},
- an:()=>{showVote=false;tab="analysis";render();coachOn("#anDetail","여기가 내 분석 요약! 눌러서 펼쳐 봐요","an")},
+ an:()=>{showVote=false;tab="analysis";anTop=true;anSec.s=1;
+  const sumEl=()=>[...document.querySelectorAll("#view .panel")].find(e=>e.innerText.includes("님 분석 요약")),
+   kid=t=>{const s=sumEl(),d=s&&s.querySelector("details>div");return d?[...d.children].find(k=>k.tagName==="DIV"&&k.innerText.includes(t)):null};
+  let ex=null;for(const id of [me,...S.members.map(x=>x.id)]){anPid=id;anGid=null;render();if(sumEl()){ex=id;break}}
+  const who=ex===me?"내":"예시로 "+esc((S.members.find(x=>x.id===ex)||{}).name||"")+"님의";
+  coachTour([
+   {f:()=>sumEl()&&sumEl().querySelector("h2"),m:`여기가 ${who} <b>분석 요약</b>이에요. 경기가 쌓일수록 정확해져요 📊`},
+   {f:()=>kid("승리기여도"),m:`<b>승리기여도</b> — 위닝(득점)을 언포스트 에러(범실)보다 얼마나 더 했는지예요. 100%를 넘으면 득점이 범실보다 많다는 뜻이에요 💪`},
+   {f:()=>kid("1st 서브"),m:`<b>1st 서브</b> — 첫 서브가 들어간 비율이에요. 높을수록 안정적이에요. 서비스 득점율은 서브로 직접 딴 점수의 비율이에요 🎾`},
+   {f:()=>kid("서브게임 세이브율"),m:`<b>서브게임 세이브율</b> — 내가 서브한 게임을 우리 팀이 지킨 비율이에요. 파트너 도움도 포함돼요 🛡️`},
+   {f:()=>kid("구간별 분석"),m:`<b>구간별 분석</b> — 경기 초반·중반·후반 중 언제 강한지 보여줘요. 초록은 잘한 구간, 빨강은 아쉬운 구간이에요`},
+   {f:()=>kid("경기 흐름"),m:`<b>경기 흐름</b> — 점수가 난 순서대로 위닝과 범실을 보여줘요. ▶는 한 경기의 시작, ◀는 끝이에요. 몰아친 구간을 찾아보세요 🔍`},
+   {f:()=>{const k=kid("진행별 위닝");return k&&(k.firstElementChild||k)},m:`<b>진행별 분포</b> — 경기가 진행되면서 득점과 범실이 어디에 몰렸는지 그래프로 보여줘요 📈`},
+   {f:()=>{const s=sumEl();return s&&s.querySelector("details>div>ul")},m:`마지막으로 <b>강점과 보완점</b>을 짧게 정리해 줘요. 다음 연습 때 참고하세요 ✍️`}],"an")},
  dr:()=>{showVote=false;drillOpen();drillWho=null;const ok=()=>[...document.querySelectorAll("button[onclick^=drillToggle]")].some(e=>e.getClientRects().length);
   const pick=k=>{drillK=k;render();return ok()};
   if(!pick(drillK))for(const x of AN_DRILL){if(pick(x.k))break}
@@ -3134,11 +3147,11 @@ let coachK="",coachSel="",coachMsg="",coachRaf=0,coachMiss=0,onbOpen=false;
 function coachMascot(){const G="stroke=\"#166534\" stroke-width=\"2\"";
  return `<div class="cmh" aria-hidden="true" style="flex:none;position:relative;width:70px;height:79px;margin-top:-6px"><svg viewBox="0 0 86 96" width="70" height="79" style="position:absolute;left:0;top:0;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))"><defs><radialGradient id="mmH2" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#cbd5e1"/></radialGradient></defs><g stroke="#166534" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M15 40 C 10 36, 8 31, 8 26"/><path d="M36 66 L31 74"/><path d="M50 66 L55 72"/></g><circle cx="8" cy="23" r="4.5" fill="url(#mmH2)" ${G}/><ellipse cx="28" cy="77" rx="7" ry="4" transform="rotate(-20 28 77)" fill="url(#mmH2)" ${G}/><ellipse cx="58" cy="75" rx="7" ry="4" transform="rotate(15 58 75)" fill="url(#mmH2)" ${G}/><g class="cwv"><path d="M71 40 C 76 36, 79 31, 79 26" stroke="#166534" stroke-width="4.5" stroke-linecap="round" fill="none"/><circle cx="79" cy="23" r="4.5" fill="url(#mmH2)" ${G}/></g></svg><img src="${LOGO}" alt="" style="position:absolute;left:15%;top:6%;width:70%;height:62%;border-radius:50%;object-fit:cover;border:2px solid #166534;background:#fff;box-shadow:0 5px 9px rgba(0,0,0,.35)"><div style="position:absolute;left:15%;top:6%;width:70%;height:62%;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 26%,rgba(255,255,255,.7) 0,rgba(255,255,255,0) 32%),radial-gradient(circle at 72% 80%,rgba(0,0,0,.42) 0,rgba(0,0,0,0) 62%)"></div><svg viewBox="0 0 86 96" width="70" height="79" style="position:absolute;left:0;top:0;pointer-events:none;overflow:visible"><ellipse cx="22" cy="42" rx="5" ry="3.2" fill="#fb7185" opacity=".85"/><ellipse cx="64" cy="42" rx="5" ry="3.2" fill="#fb7185" opacity=".85"/><circle cx="33" cy="26" r="9.5" fill="#fff" ${G}/><circle cx="53" cy="26" r="9.5" fill="#fff" ${G}/><g class="cbl"><circle cx="34" cy="27" r="6" fill="#1f2937"/><circle cx="52" cy="27" r="6" fill="#1f2937"/><circle cx="36.2" cy="24.5" r="2.3" fill="#fff"/><circle cx="54.2" cy="24.5" r="2.3" fill="#fff"/><circle cx="32" cy="29.5" r="1.1" fill="#fff"/><circle cx="50" cy="29.5" r="1.1" fill="#fff"/></g><path d="M35.5 42.5 Q43 45 50.5 42.5 Q49.5 53 43 53 Q36.5 53 35.5 42.5 Z" fill="#7f1d1d" stroke="#166534" stroke-width="1.8" stroke-linejoin="round"/><path d="M37.5 49.5 Q43 46.5 48.5 49.5 Q47 52.2 43 52.2 Q39 52.2 37.5 49.5 Z" fill="#fb7185"/><path d="M37 43.6 Q43 45.6 49 43.6 L48.6 45.2 Q43 46.8 37.4 45.2 Z" fill="#fff"/></svg></div>`}
 let coachHit=null;function coachOff(){coachSel="";if(coachHit){document.removeEventListener("click",coachHit,true);document.removeEventListener("focusin",coachHit,true);coachHit=null}if(coachRaf)cancelAnimationFrame(coachRaf);coachRaf=0;const c=document.getElementById("coach");if(c)c.remove();const sp0=document.getElementById("coachSpot");if(sp0)sp0.remove();document.querySelectorAll(".coachhl").forEach(x=>x.classList.remove("coachhl"))}
-function coachOn(sel,msg,k){coachOff();coachK=k||"";coachSel=sel;coachMsg=msg;coachMiss=0;let first=true;const until=performance.now()+1500;
+function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=msg;coachMiss=0;let first=true;const until=performance.now()+1500;
  const c=document.createElement("div");c.id="coach";c.style.cssText="position:fixed;z-index:99999;left:0;top:0;width:100%;pointer-events:none;display:none";
- c.innerHTML=`<div id="coachIn" style="display:flex;align-items:center;gap:8px;padding:0 10px">${coachMascot()}<div id="coachB" style="position:relative;background:#fffbe6;color:#1f2937;border:2px solid #16a34a;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;line-height:1.45;word-break:keep-all;box-shadow:0 4px 10px rgba(0,0,0,.2);pointer-events:auto"><span id="coachArr" style="position:absolute;left:-2px;font-size:20px;line-height:1"></span>${esc(msg)}</div></div><div id="coachBtns" style="display:flex;justify-content:center;gap:10px;padding:10px 12px 0;pointer-events:auto"><button type="button" onclick="coachStage2()" style="flex:none;min-width:130px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:10px 22px;min-height:44px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${k==="ag"?"적었어요":k==="vt"?"투표했어요":"알겠어요"}</button></div>`;
+ c.innerHTML=`<div id="coachIn" style="display:flex;align-items:center;gap:8px;padding:0 10px">${coachMascot()}<div id="coachB" style="position:relative;background:#fffbe6;color:#1f2937;border:2px solid #16a34a;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;line-height:1.45;word-break:keep-all;box-shadow:0 4px 10px rgba(0,0,0,.2);pointer-events:auto"><span id="coachArr" style="position:absolute;left:-2px;font-size:20px;line-height:1"></span>${msg}</div></div><div id="coachBtns" style="display:flex;justify-content:center;gap:10px;padding:10px 12px 0;pointer-events:auto"><button type="button" onclick="coachStage2()" style="flex:none;min-width:130px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:10px 22px;min-height:44px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${label||(k==="ag"?"적었어요":k==="vt"?"투표했어요":"알겠어요")}</button></div>`;
  const sp=document.createElement("div");sp.id="coachSpot";sp.style.cssText="position:fixed;z-index:99990;display:none;pointer-events:none;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,23,42,.62);outline:3px solid #f59e0b;transition:none";document.body.appendChild(sp);document.body.appendChild(c);
- const tick=()=>{if(!coachSel)return;const t=[...document.querySelectorAll(coachSel)].find(e=>e.getClientRects().length);
+ const tick=()=>{if(!coachSel)return;const t=typeof coachSel==="function"?(()=>{const e=coachSel();return e&&e.getClientRects().length?e:null})():[...document.querySelectorAll(coachSel)].find(e=>e.getClientRects().length);
   if(!t){c.style.display="none";sp.style.display="none";if(++coachMiss>150)return coachOff();coachRaf=requestAnimationFrame(tick);return}
   coachMiss=0;
   let r=t.getBoundingClientRect();const H=innerHeight,ch=140;
@@ -3147,15 +3160,21 @@ function coachOn(sel,msg,k){coachOff();coachK=k||"";coachSel=sel;coachMsg=msg;co
   const q2=t.getBoundingClientRect();sp.style.display="block";sp.style.left=(q2.left-6)+"px";sp.style.top=(q2.top-6)+"px";sp.style.width=(q2.width+12)+"px";sp.style.height=(q2.height+12)+"px";c.style.display="block";c.style.top=top+"px";const ar=document.getElementById("coachArr");if(ar){ar.textContent=below?"👆":"👇";ar.style.top=below?"-24px":"auto";ar.style.bottom=below?"auto":"-24px"}
   const inn=document.getElementById("coachIn");if(inn){const lx=Math.min(Math.max(r.left+r.width/2-30,0),innerWidth-300);inn.style.marginLeft=Math.max(0,lx)+"px"}
   coachRaf=requestAnimationFrame(tick)};
- coachHit=ev=>{if(coachSel&&ev.target.closest&&ev.target.closest(coachSel))setTimeout(coachStage2,50)};
+ coachHit=ev=>{if(!coachSeq&&typeof coachSel==="string"&&ev.target.closest&&ev.target.closest(coachSel))setTimeout(coachStage2,50)};
  document.addEventListener("click",coachHit,true);document.addEventListener("focusin",coachHit,true);
  coachRaf=requestAnimationFrame(tick)}
 const ptsHelp=()=>`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.65"><b>💰 포인트 제도</b><br>· 참석 투표 <b>+${POINT}P</b><br>· 출석 확인(운영자) <b>+${POINT_ATT}P</b><br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 +"+x[1]+"P").join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회부터 매회 +${STREAK_EXTRA}P<br>· 쓰는 곳: 무료 게스트 초대 ${INVITE_COST}P, 상점 ${esc(PRODUCTS[0].name)} ${PRODUCTS[0].cost}P</div>`;
-function coachStage2(){const k=coachK;coachOff();onbPopShow(ONB.findIndex(x=>x.k===k)+1)}
+let coachSeq=null;
+function coachTour(list,k){coachSeq={list,k,i:0,n:0,tot:list.filter(x=>{try{return x.f()}catch(e){return 0}}).length};coachSeqGo()}
+function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.f()}catch(e){return false}};while(q.i<q.list.length&&!ok(q.list[q.i]))q.i++;
+ if(q.i>=q.list.length){coachSeq=null;coachStage2();return}
+ const it=q.list[q.i];let more=false;for(let j=q.i+1;j<q.list.length;j++)if(ok(q.list[j])){more=true;break}
+ q.n++;coachOn(it.f,`<div style="font-size:11px;color:#6b7280;font-weight:600">${q.n} / ${q.tot}</div>${it.m}`,q.k,more?"다음 ›":"봤어요")}
+function coachStage2(){if(coachSeq){coachSeq.i++;coachSeqGo();return}const k=coachK;coachOff();onbPopShow(ONB.findIndex(x=>x.k===k)+1)}
 const ONB_SAY={
  ag:nm=>`먼저 ${nm}님께 하나만 여쭤볼게요 🎂<br>나이가 어떻게 되세요? <b>내 정보</b> 탭에 적어 두면 해마다 자동으로 +1 돼요. 운영자에게만 보이니까 편하게 적어 주세요!`,
  vt:nm=>`이번엔 <b>경기 참석 투표</b>예요 🙌<br>참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트도 쌓여요!${ptsHelp()}`,
- an:nm=>`다음은 제가 제일 좋아하는 <b>내 분석</b>이에요 📊<br>서브·위닝·범실이 한눈에 보여서 구경만 해도 재밌어요. 같이 가볼까요?`,
+ an:nm=>`다음은 제가 제일 좋아하는 <b>내 분석</b>이에요 📊<br>서브·위닝·범실이 한눈에 보여요. 항목마다 무슨 뜻인지 하나씩 짚어 드릴게요!`,
  dr:nm=>`이제 <b>드릴</b>이에요 🎾<br>쉬운 1단계부터 연습하고 <b>연습완료</b>만 누르면 돼요. 한 번 눌러 볼까요?`,
  rs:nm=>`마지막이에요! 경기가 끝나면 <b>이긴 팀이 점수를 입력</b>해요 🏆<br>진 팀이 입력해도 괜찮아요. 경기 시작부터 종료 1시간 뒤까지 입력할 수 있어요.`};
 let onbPopEl=null,onbPopAll=false;
@@ -3163,7 +3182,7 @@ function onbPopOff(){if(onbPopEl){onbPopEl.remove();onbPopEl=null}}
 /* i=-1 인사, 0~n-1 단계, n 마무리. 처음 보는 경우(all=false)는 이미 한 단계를 건너뜀 */
 function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{})[m.id]||(S.onb[m.id]={});if(all!==undefined)onbPopAll=all;
  if(i>=0&&i<ONB.length&&!onbPopAll)while(i<ONB.length&&ONB[i].ok(m,o))i++;
- coachOff();onbPopOff();const nm=esc(m.name),n=ONB.length;let msg,btns;
+ coachSeq=null;coachOff();onbPopOff();const nm=esc(m.name),n=ONB.length;let msg,btns;
  const B1=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;min-width:150px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:11px 22px;min-height:46px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${t}</button>`;
  const B2=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:11px 18px;min-height:46px;font:inherit;font-size:15px">${t}</button>`;
  if(i<0){msg=`안녕하세요, ${nm}님! 👋<br>저는 무명회 앱 안내를 맡은 <b>무맹이</b>예요 🎾<br>앱을 편하게 쓰는 방법을 1분 안에 알려드릴게요. 같이 둘러볼까요?`;btns=B2("다음에요","onbPopClose()")+B1("좋아요, 가봐요!","onbPopShow(0)")}
@@ -3172,7 +3191,7 @@ function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{}
  const el=document.createElement("div");el.id="onbPop";el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
  el.innerHTML=`<div style="width:100%;max-width:360px;margin:auto;background:#fff;border:3px solid #16a34a;border-radius:24px;padding:18px 16px 16px;box-shadow:0 12px 32px rgba(0,0,0,.4);animation:onbIn .3s ease-out"><div style="display:flex;justify-content:center;margin-top:8px"><div style="transform:scale(1.35);transform-origin:center top;margin-bottom:26px">${coachMascot()}</div></div>${i>=0&&i<n?`<div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:6px">${i+1} / ${n}</div>`:""}<div style="position:relative;background:#fffbe6;border:2px solid #16a34a;border-radius:16px;padding:13px 14px;font-size:15px;font-weight:600;line-height:1.6;word-break:keep-all;color:#1f2937"><span style="position:absolute;left:50%;top:-9px;width:14px;height:14px;background:#fffbe6;border-left:2px solid #16a34a;border-top:2px solid #16a34a;transform:translateX(-50%) rotate(45deg)"></span>${msg}</div><div style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap">${btns}</div>${i>=0&&i<n?`<div style="text-align:center;margin-top:10px"><button type="button" onclick="onbPopClose()" style="cursor:pointer;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline">그만 볼래요</button></div>`:""}</div>`;
  document.body.appendChild(el);onbPopEl=el}
-function onbPopClose(){onbPopOff();coachOff()}
+function onbPopClose(){onbPopOff();coachSeq=null;coachOff()}
 function onbPopGo(i){onbPopOff();onbGo(ONB[i].k)}
 function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbPopShow(-1,!!all)}
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
