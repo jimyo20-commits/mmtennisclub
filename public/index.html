@@ -61,7 +61,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .btn.del{color:var(--bad)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.off{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
-.coachhl{outline:3px solid #f59e0b!important;outline-offset:3px;border-radius:8px;animation:coachp 1s ease-in-out infinite}@keyframes coachp{0%,100%{outline-color:#f59e0b}50%{outline-color:#fde68a}}.cmh{animation:cmhop 1.2s ease-in-out infinite}@keyframes cmhop{0%,100%{transform:translateY(0) rotate(-3deg)}45%{transform:translateY(-8px) rotate(3deg)}}.cwv{transform-origin:71px 40px;animation:cmwv .7s ease-in-out infinite alternate}@keyframes cmwv{from{transform:rotate(-14deg)}to{transform:rotate(22deg)}}.cbl{transform-box:fill-box;transform-origin:center;animation:cmbl 3.4s infinite}@keyframes cmbl{0%,92%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){.cmh,.cwv,.cbl{animation:none}}
+.coachhl{outline:3px solid #f59e0b!important;outline-offset:3px;border-radius:8px;animation:coachp 1s ease-in-out infinite}@keyframes coachp{0%,100%{outline-color:#f59e0b}50%{outline-color:#fde68a}}.cmh{animation:cmhop 1.2s ease-in-out infinite}@keyframes onbIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}@keyframes cmhop{0%,100%{transform:translateY(0) rotate(-3deg)}45%{transform:translateY(-8px) rotate(3deg)}}.cwv{transform-origin:71px 40px;animation:cmwv .7s ease-in-out infinite alternate}@keyframes cmwv{from{transform:rotate(-14deg)}to{transform:rotate(22deg)}}.cbl{transform-box:fill-box;transform-origin:center;animation:cmbl 3.4s infinite}@keyframes cmbl{0%,92%,100%{transform:scaleY(1)}95.5%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){.cmh,.cwv,.cbl{animation:none}}
 .dcrown{display:inline-block;line-height:1;animation:dcg 2.2s ease-in-out infinite}@keyframes dcg{0%,100%{filter:drop-shadow(0 0 2px var(--gc)) brightness(1)}50%{filter:drop-shadow(0 0 9px var(--gc)) brightness(1.25)}}
 .dgrand{position:relative;display:inline-block;vertical-align:middle;line-height:0}.dgrand svg{display:block;width:100%;height:100%;overflow:visible}.dsp{position:absolute;color:#fff;font-size:9px;line-height:1;text-shadow:0 0 5px var(--gc),0 0 2px #fff;animation:dtw 1.6s ease-in-out infinite;pointer-events:none}@keyframes dtw{0%,100%{opacity:.15;transform:scale(.5)}50%{opacity:1;transform:scale(1.25)}}
 /* 무맹이 서브: 공 토스 → 점프 → 라켓 스윙 → 공이 날아감 (2.4초 반복) */
@@ -3148,25 +3148,35 @@ function coachOn(sel,msg,k){coachOff();coachK=k||"";coachSel=sel;coachMsg=msg;co
  document.addEventListener("click",coachHit,true);document.addEventListener("focusin",coachHit,true);
  coachRaf=requestAnimationFrame(tick)}
 const ptsHelp=()=>`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.65"><b>💰 포인트 제도</b><br>· 참석 투표 <b>+${POINT}P</b><br>· 출석 확인(운영자) <b>+${POINT_ATT}P</b><br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 +"+x[1]+"P").join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회부터 매회 +${STREAK_EXTRA}P<br>· 쓰는 곳: 무료 게스트 초대 ${INVITE_COST}P, 상점 ${esc(PRODUCTS[0].name)} ${PRODUCTS[0].cost}P</div>`;
-function coachStage2(){const c=document.getElementById("coach"),b=document.getElementById("coachB");if(!c||!b||!coachK){coachOff();return}
- const i=ONB.findIndex(x=>x.k===coachK),nx=ONB[i+1];coachSel="";if(coachRaf)cancelAnimationFrame(coachRaf);coachRaf=0;
- if(coachHit){document.removeEventListener("click",coachHit,true);document.removeEventListener("focusin",coachHit,true);coachHit=null}
- document.querySelectorAll(".coachhl").forEach(x=>x.classList.remove("coachhl"));
- const bt="cursor:pointer;border:0;border-radius:99px;padding:10px 20px;min-height:44px;font:inherit;font-size:16px;";
- b.innerHTML=nx?`${i+1}/${ONB.length} 끝! 다음은 <b>${esc(nx.t)}</b>예요${coachK==="vt"?ptsHelp():""}`:`마지막 단계였어요! 🎉 이제 다 알려드렸어요`;
- const bb=document.getElementById("coachBtns");if(bb)bb.innerHTML=nx?`<button type="button" onclick="coachOff()" style="${bt}flex:none;min-width:112px;background:#e5e7eb;color:#374151">그만할래요</button><button type="button" onclick="onbGo('${nx.k}')" style="${bt}flex:none;min-width:112px;background:#16a34a;color:#fff;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">다음 ›</button>`:`<button type="button" onclick="coachOff()" style="${bt}flex:none;min-width:112px;background:#16a34a;color:#fff;font-weight:800">닫기</button>`;
- c.style.display="block";c.style.top=Math.round(innerHeight*.38)+"px"}
+function coachStage2(){const k=coachK;coachOff();onbPopShow(ONB.findIndex(x=>x.k===k)+1)}
+const ONB_SAY={
+ ag:nm=>`먼저 ${nm}님께 하나만 여쭤볼게요 🎂<br>나이가 어떻게 되세요? <b>내 정보</b> 탭에 적어 두면 해마다 자동으로 +1 돼요. 운영자에게만 보이니까 편하게 적어 주세요!`,
+ vt:nm=>`이번엔 <b>경기 참석 투표</b>예요 🙌<br>참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트도 쌓여요!${ptsHelp()}`,
+ an:nm=>`다음은 제가 제일 좋아하는 <b>내 분석</b>이에요 📊<br>서브·위닝·범실이 한눈에 보여서 구경만 해도 재밌어요. 같이 가볼까요?`,
+ dr:nm=>`이제 <b>드릴</b>이에요 🎾<br>쉬운 1단계부터 연습하고 <b>연습완료</b>만 누르면 돼요. 한 번 눌러 볼까요?`,
+ rs:nm=>`마지막이에요! 경기가 끝나면 <b>이긴 팀이 점수를 입력</b>해요 🏆<br>진 팀이 입력해도 괜찮아요. 경기 시작부터 종료 1시간 뒤까지 입력할 수 있어요.`};
+let onbPopEl=null,onbPopAll=false;
+function onbPopOff(){if(onbPopEl){onbPopEl.remove();onbPopEl=null}}
+/* i=-1 인사, 0~n-1 단계, n 마무리. 처음 보는 경우(all=false)는 이미 한 단계를 건너뜀 */
+function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{})[m.id]||(S.onb[m.id]={});if(all!==undefined)onbPopAll=all;
+ if(i>=0&&i<ONB.length&&!onbPopAll)while(i<ONB.length&&ONB[i].ok(m,o))i++;
+ coachOff();onbPopOff();const nm=esc(m.name),n=ONB.length;let msg,btns;
+ const B1=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;min-width:150px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:11px 22px;min-height:46px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${t}</button>`;
+ const B2=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:11px 18px;min-height:46px;font:inherit;font-size:15px">${t}</button>`;
+ if(i<0){msg=`안녕하세요, ${nm}님! 👋<br>저는 무명회 앱 안내를 맡은 <b>무맹이</b>예요 🎾<br>앱을 편하게 쓰는 방법을 1분 안에 알려드릴게요. 같이 둘러볼까요?`;btns=B2("다음에요","onbPopClose()")+B1("좋아요, 가봐요!","onbPopShow(0)")}
+ else if(i>=n){msg=`끝까지 함께해 주셔서 고마워요, ${nm}님! 🎉<br>궁금한 게 생기면 홈 위쪽 <b>❓ 시작 가이드</b>를 눌러 주세요. 저는 거기 있을게요 💚`;btns=B1("닫기","onbPopClose()")}
+ else{const x=ONB[i];msg=ONB_SAY[x.k](nm);btns=B2("건너뛰기","onbPopShow("+(i+1)+")")+B1("같이 해봐요 ›","onbPopGo("+i+")")}
+ const el=document.createElement("div");el.id="onbPop";el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
+ el.innerHTML=`<div style="width:100%;max-width:360px;margin:auto;background:#fff;border:3px solid #16a34a;border-radius:24px;padding:18px 16px 16px;box-shadow:0 12px 32px rgba(0,0,0,.4);animation:onbIn .3s ease-out"><div style="display:flex;justify-content:center;margin-top:8px"><div style="transform:scale(1.35);transform-origin:center top;margin-bottom:26px">${coachMascot()}</div></div>${i>=0&&i<n?`<div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:6px">${i+1} / ${n}</div>`:""}<div style="position:relative;background:#fffbe6;border:2px solid #16a34a;border-radius:16px;padding:13px 14px;font-size:15px;font-weight:600;line-height:1.6;word-break:keep-all;color:#1f2937"><span style="position:absolute;left:50%;top:-9px;width:14px;height:14px;background:#fffbe6;border-left:2px solid #16a34a;border-top:2px solid #16a34a;transform:translateX(-50%) rotate(45deg)"></span>${msg}</div><div style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap">${btns}</div>${i>=0&&i<n?`<div style="text-align:center;margin-top:10px"><button type="button" onclick="onbPopClose()" style="cursor:pointer;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline">그만 볼래요</button></div>`:""}</div>`;
+ document.body.appendChild(el);onbPopEl=el}
+function onbPopClose(){onbPopOff();coachOff()}
+function onbPopGo(i){onbPopOff();onbGo(ONB[i].k)}
+function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbPopShow(-1,!!all)}
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m||!isAdmin())return "";/* 일단 운영자에게만 표시 — 전체 공개 때 isAdmin 조건만 빼면 됨 */
-  if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});const done=ONB.map(x=>x.ok(m,o)),n=done.filter(Boolean).length,all=n===ONB.length;
-  const small=`<div style="text-align:right;margin:0 0 6px"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:11px" onclick="onbReopen()">❓ 시작 가이드</button></div>`;
-  if(o.x)return small;
-  const nm=esc(m.name);
-  const li=(x,i,again)=>`<li style="display:flex;align-items:center;gap:10px;padding:9px 0"><span style="flex:none;font-size:20px">${done[i]?"✅":"⬜"}</span><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;${done[i]?"text-decoration:line-through;color:var(--muted)":""}">${i+1}. ${x.t}</div><div style="font-size:12px;color:var(--muted);line-height:1.4">${done[i]?"잘했어요, "+nm+"님! 👍":x.d}</div></div>${done[i]&&!again?"":`<button class="btn${done[i]?" ghost":""}" style="flex:none;padding:6px 11px;font-size:13px" onclick="onbGo('${x.k}')">${done[i]?"다시 보기":"해볼게요"} ›</button>`}</li>`;
-  if(all){if(!o.dt){o.dt=today();setTimeout(()=>{try{save()}catch(e){}},300)}
-   const left=14-Math.floor((new Date(today())-new Date(o.dt))/864e5);if(left<=0)return small;
-   return `<div class="panel" style="border:2px solid #16a34a"><details ${onbOpen?"open":""} ontoggle="onbOpen=this.open"><summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font-weight:800">🎉 ${nm}님, 시작 가이드 ${n}/${ONB.length} 완료!</span><span style="font-size:12px;color:var(--muted);white-space:nowrap">${left}일 더 보여요 ▾</span></summary><ul class="list" style="margin-top:6px">${ONB.map((x,i)=>li(x,i,1)).join("")}</ul><div style="text-align:right"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:12px" onclick="onbClose()">닫기</button></div></details></div>`}
-  return `<div class="panel" style="border:2px solid #16a34a;background:linear-gradient(135deg,rgba(187,247,208,.35),rgba(254,240,138,.18))"><h2 style="margin:0 0 2px">👋 ${nm}님, 환영해요!</h2><p style="margin:0 0 8px;font-size:13px;color:var(--muted);line-height:1.5">앱을 제대로 즐기는 방법, <b>${ONB.length}가지만</b> 해보세요. 하나씩 해보면 자동으로 체크돼요. (${n}/${ONB.length})</p>${drillMBar(n,ONB.length)}<ul class="list" style="margin-top:6px">${ONB.map((x,i)=>li(x,i,0)).join("")}</ul><div style="text-align:right"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:12px" onclick="onbClose()">나중에 할게요 · 이미 알아요</button></div></div>`}
+  if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
+  if(!o.seen&&!onbPopEl&&!coachSel){o.seen=1;setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
+  return `<div style="text-align:right;margin:0 0 6px"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:11px" onclick="onbPopStart(true)">❓ 시작 가이드</button></div>`}
 function onbClose(){const m=onbMe();if(!m)return;if(!S.onb)S.onb={};(S.onb[m.id]=S.onb[m.id]||{}).x=1;save();render()}
 function onbReopen(){const m=onbMe();if(!m)return;if(!S.onb)S.onb={};(S.onb[m.id]=S.onb[m.id]||{}).x=0;save();render()}
 function onbVisit(){const m=onbMe();if(!m||tab!=="analysis")return;if(!S.onb)S.onb={};const o=S.onb[m.id]=S.onb[m.id]||{};if(!o.an){o.an=1;setTimeout(()=>{try{save()}catch(e){}},300)}}
