@@ -3116,8 +3116,7 @@ const ONB=[
  {k:"ag",t:"내 나이 입력하기",d:"내 정보 탭에서 나이만 적어 주세요. 가입일은 운영자가 넣어 둔 게 보여요 🎂",go:"tab='mine';render();setTimeout(()=>{const e=document.querySelector('input[onchange^=\"setAge\"]');if(e){e.scrollIntoView({block:'center'});e.focus()}},60)",ok:m=>m.age!=null&&m.age!==""},
  {k:"vt",t:"다음 경기 참석 투표하기",d:"참석·미정·불참 중 하나만 눌러도 괜찮아요 🙌",go:"showVote=true;render()",ok:m=>Object.values(S.votes||{}).some(v=>v&&v[m.id])||Object.values(S.attend||{}).some(v=>v&&v[m.id])},
  {k:"an",t:"내 분석 구경하기",d:"내 서브·위닝·범실이 한눈에 보여요. 재밌어요 📊",go:"tab='analysis';render()",ok:(m,o)=>!!o.an},
- {k:"dr",t:"드릴 하나 체크해 보기",d:"쉬운 1단계부터! 연습하고 '연습완료'만 눌러요 🎾",go:"drillOpen()",ok:m=>Object.keys((S.drills||{})[m.id]||{}).length>0},
- {k:"rs",t:"경기 끝나면 결과 입력하기",d:"경기가 끝나면 이긴 팀이 점수를 입력해요. 경기 종료 1시간 안에 입력하면 돼요 🏆",go:"tab='matches';render();window.scrollTo(0,0)",ok:m=>(S.matches||[]).some(g=>g&&g.by===m.id)}];
+ {k:"dr",t:"드릴 하나 체크해 보기",d:"쉬운 1단계부터! 연습하고 '연습완료'만 눌러요 🎾",go:"drillOpen()",ok:m=>Object.keys((S.drills||{})[m.id]||{}).length>0}];
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m)return "";const o=(S.onb||{})[m.id]||{};const done=ONB.map(x=>x.ok(m,o)),n=done.filter(Boolean).length,all=n===ONB.length;
   if(o.x)return `<div style="text-align:right;margin:0 0 6px"><button class="tag" style="cursor:pointer;border:0;font:inherit;font-size:11px" onclick="onbReopen()">❓ 시작 가이드</button></div>`;
