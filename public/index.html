@@ -3159,7 +3159,7 @@ const ONB_GO={
    {f:()=>{const a=sel(0),b=sel(1);if(!a||!b)return a;const g=(a.parentElement.parentElement||a).getBoundingClientRect();
      return {parentElement:a,getClientRects:()=>[1],scrollIntoView:o=>a.scrollIntoView(o),getBoundingClientRect:()=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),t=Math.min(x.top,y.top),bt=Math.max(x.bottom,y.bottom),l=g.left,r=Math.max(x.right,y.right);return {left:l,right:r,top:t,bottom:bt,width:r-l,height:bt-t}}}},m:`<b>코트 선택 칸</b>이에요. 포핸드가 강한 선수는 <b>듀스코트</b>, 백핸드가 강한 선수는 <b>애드코트</b>에 골라요. 내가 뛰려면 두 칸 중 한 곳에 내 이름을 골라야 하고, 고르지 않으면 구경만 하는 관전 모드예요 👀`},
    {f:()=>btn("지역신인부"),m:`<b>출전 등급</b>이에요. 등급마다 상대 수준과 참가비가 달라요 (지역신인부 5,000원 · 전국신인부 10,000원 · 오픈부 15,000원)`},
-   {f:()=>det("비회원과 출전"),m:`함께 나갈 회원이 없으면 <b>비회원</b>을 파트너로 추가할 수 있어요. 부와 상·중·하를 골라 주세요`},
+   {f:()=>det("비회원과 출전"),m:`함께 나갈 회원이 없으면 <b>비회원</b>을 파트너로 추가할 수 있어요. 입상 등급과 해당 부서 내 실력(상·중·하)을 가상으로 골라 주세요`},
    {f:()=>det("B팀 직접 정하기"),m:`<b>B팀</b>은 함께 출전하는 우리 클럽의 다른 팀이에요. 기본은 자동 추천이고, 직접 정하거나 'B팀 없이'를 고를 수도 있어요`},
    {f:()=>lab("💪 오늘의 컨디션"),m:`<b>오늘의 컨디션</b>을 골라요. 좋으면 전력이 오르고 체력도 천천히 닳아요. 별로면 반대예요 😄`},
    {f:()=>lab("🏃 선수별 체력 소모"),m:`<b>체력 소모·긴장</b>은 위치 기록으로 계산돼요. 후위에서 많이 뛰면 더 닳고, 16강부터는 긴장해서 전력이 조금 깎여요`},
