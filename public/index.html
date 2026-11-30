@@ -3164,7 +3164,7 @@ function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=
  document.addEventListener("click",coachHit,true);document.addEventListener("focusin",coachHit,true);
  coachRaf=requestAnimationFrame(tick)}
 const ptsHelp=()=>{const P=(t,big)=>`<span style="display:inline-block;background:#fef3c7;color:#b45309;border-radius:8px;padding:0 7px;margin:0 1px;font-weight:900;font-size:${big?18:16}px;line-height:1.5">${t}</span>`;
- return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회부터 매회 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}, 상점 ${esc(PRODUCTS[0].name)} ${P(PRODUCTS[0].cost+"P")}</div>`};
+ return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회 연속 출석부터 매회 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}, 상점 ${esc(PRODUCTS[0].name)} ${P(PRODUCTS[0].cost+"P")}</div>`};
 let coachSeq=null;
 function coachTour(list,k){coachSeq={list,k,i:0,n:0,tot:list.filter(x=>{try{return x.f()}catch(e){return 0}}).length};coachSeqGo()}
 function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.f()}catch(e){return false}};while(q.i<q.list.length&&!ok(q.list[q.i]))q.i++;
