@@ -3122,7 +3122,7 @@ const ONB=[
 /* 무맹이 길잡이: 항목의 '해볼게요'를 누르면 해당 화면으로 가서, 눌러볼 곳을 무맹이가 가리킨다 */
 const ONB_GO={
  ag:()=>{showVote=false;tab="mine";render();coachOn("input[onchange^=setAge]","나이를 여기에 적어 주세요!","ag")},
- vt:()=>{showVote=true;render();coachOn(".sheet .row button:not([disabled])","참석·미정·불참 중 하나를 눌러요! 투표하면 +"+POINT+"P가 쌓여요","vt")},
+ vt:()=>{showVote=true;render();coachOn(()=>{const b=[...document.querySelectorAll(".sheet button")].find(e=>(e.getAttribute("onclick")||"").startsWith("vote(")&&e.getClientRects().length&&!e.disabled);return b&&b.parentElement},"참석·미정·불참 중에 골라 눌러 보세요. 바꿔 눌러도 괜찮아요! 다 정했으면 아래 <b>투표했어요</b>를 눌러요","vt")},
  an:()=>{showVote=false;tab="analysis";anTop=true;anSec.s=1;
   const sumEl=()=>[...document.querySelectorAll("#view .panel")].find(e=>e.innerText.includes("님 분석 요약")),
    kid=t=>{const s=sumEl(),d=s&&s.querySelector("details>div");return d?[...d.children].find(k=>k.tagName==="DIV"&&k.innerText.includes(t)):null};
