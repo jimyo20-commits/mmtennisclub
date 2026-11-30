@@ -3148,7 +3148,23 @@ const ONB_GO={
    {f:()=>rows()[2],m:`<b>3단계</b>쪽도 한번 볼까요? 단계가 올라갈수록 난이도가 점점 올라가요. 쉽지는 않지만 꾸준히 연습해서 약점을 보완해봐요 💪`},
    {f:btn,l:"알겠어요",m:`충분히 연습이 되었다고 생각되면 <b>연습완료</b>를 클릭해 주세요 ✅`}],"dr"):coachOn("#view .panel","드릴은 단계별로 연습하고 체크해요. 이론시험이 먼저인 스킬도 있어요!","dr")},
  rp:()=>{showVote=false;tab="tourney";render();window.scrollTo(0,0);try{const m=onbMe(),o=(S.onb=S.onb||{})[m.id]||(S.onb[m.id]={});if(!o.rp){o.rp=1;save()}}catch(e){}
-  coachOn(()=>[...document.querySelectorAll("#view .panel h2")].find(e=>e.getClientRects().length),"여기가 <b>가상대회</b>예요! 위쪽 주황색 <b>🏆 가상대회</b> 버튼으로 언제든 들어올 수 있어요. 한번 구경해 보세요 👀","rp")},
+  const V=()=>document.getElementById("view"),vis=e=>e&&e.getClientRects().length?e:null,
+   btn=t=>vis([...V().querySelectorAll("button")].find(b=>b.innerText.trim().startsWith(t))),
+   det=t=>{const d=[...V().querySelectorAll("details")].find(x=>x.innerText.includes(t));return vis(d&&d.querySelector("summary"))},
+   lab=(t,mx)=>{const all=[...V().querySelectorAll("*")].filter(e=>e.innerText&&e.innerText.includes(t)&&e.getClientRects().length);const d=all.filter(e=>![...e.children].some(c=>c.innerText&&c.innerText.includes(t)))[0];if(!d)return null;const pe=d.parentElement;return pe&&pe!==V()&&pe.getBoundingClientRect().height<(mx||300)?pe:d},
+   sel=n=>vis([...V().querySelectorAll("select")].filter(e=>e.getClientRects().length)[n]);
+  coachTour([
+   {f:()=>vis([...V().querySelectorAll(".panel h2")].find(e=>e.getClientRects().length)),m:`여기가 <b>가상대회</b>예요! 위쪽 주황색 <b>🏆 가상대회</b> 버튼으로 언제든 들어올 수 있어요. 3팀 조별 예선 후 토너먼트로 진행돼요. 입력칸마다 뜻을 짚어 드릴게요 👀`},
+   {f:()=>btn("👨"),m:`먼저 <b>남복·여복</b>을 골라요. 출전할 종목이에요`},
+   {f:()=>sel(0),m:`<b>듀스코트 칸</b>이에요. 포핸드가 강한 선수를 골라요. 내가 뛰려면 두 칸 중 한 곳에 내 이름을 골라야 해요. 고르지 않으면 구경만 하는 관전 모드예요 👀`},
+   {f:()=>sel(1),m:`<b>애드코트 칸</b>이에요. 백핸드가 강한 선수를 골라요. 두 칸에 나와 파트너를 한 명씩 넣어요`},
+   {f:()=>btn("지역신인부"),m:`<b>출전 등급</b>이에요. 등급마다 상대 수준과 참가비가 달라요 (지역신인부 5,000원 · 전국신인부 10,000원 · 오픈부 15,000원)`},
+   {f:()=>det("비회원과 출전"),m:`함께 나갈 회원이 없으면 <b>비회원</b>을 파트너로 추가할 수 있어요. 부와 상·중·하를 골라 주세요`},
+   {f:()=>det("B팀 직접 정하기"),m:`<b>B팀</b>은 함께 출전하는 우리 클럽의 다른 팀이에요. 기본은 자동 추천이고, 직접 정하거나 'B팀 없이'를 고를 수도 있어요`},
+   {f:()=>lab("💪 오늘의 컨디션"),m:`<b>오늘의 컨디션</b>을 골라요. 좋으면 전력이 오르고 체력도 천천히 닳아요. 별로면 반대예요 😄`},
+   {f:()=>lab("🏃 선수별 체력 소모"),m:`<b>체력 소모·긴장</b>은 위치 기록으로 계산돼요. 후위에서 많이 뛰면 더 닳고, 16강부터는 긴장해서 전력이 조금 깎여요`},
+   {f:()=>btn("🎾 대회 출전"),m:`준비가 끝나면 <b>대회 출전!</b>을 눌러요. 경기마다 5초 랠리 끝에 결과가 나와요. 내가 선수로 들어가 있으면 참가비가 몸값에서 차감돼요`},
+   {f:()=>det("어디까지 갈 수 있을까"),m:`<b>어디까지 갈 수 있을까?</b>를 누르면 700번 돌려 본 도달 확률을 보여줘요. 재미로만 봐 주세요 😄`}],"rp")},
  rs:()=>{showVote=false;tab="matches";render();window.scrollTo(0,0);document.querySelector("#mform")?coachOn("#mform","경기가 끝나면 여기에 점수를 적고 저장해요!","rs"):coachOn("#view .panel","결과 입력은 경기 시작부터 종료 1시간 뒤까지만 열려요. 경기 때 다시 와요!","rs")}};
 function onbGo(k){const f=ONB_GO[k];if(f)f()}
 let coachK="",coachSel="",coachMsg="",coachRaf=0,coachMiss=0,onbOpen=false;
@@ -3178,14 +3194,16 @@ function coachTour(list,k){coachSeq={list,k,i:0,n:0,tot:list.filter(x=>{try{retu
 function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.f()}catch(e){return false}};while(q.i<q.list.length&&!ok(q.list[q.i]))q.i++;
  if(q.i>=q.list.length){coachSeq=null;coachStage2();return}
  const it=q.list[q.i];let more=false;for(let j=q.i+1;j<q.list.length;j++)if(ok(q.list[j])){more=true;break}
- q.n++;coachOn(it.f,`<div style="font-size:11px;color:#6b7280;font-weight:600">${q.n} / ${q.tot}</div>${it.m}`,q.k,it.l||(more?"다음 ›":"봤어요"))}
+ q.n++;coachOn(it.f,`<div style="font-size:11px;color:#6b7280;font-weight:600">${q.n} / ${q.tot}</div>${it.m}`,q.k,it.l||(more?"다음 ›":"봤어요"));
+ const bb=document.getElementById("coachBtns");if(bb&&more&&q.tot>=5)bb.insertAdjacentHTML("afterbegin",`<button type="button" onclick="coachSkipTour()" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:10px 16px;min-height:44px;font:inherit;font-size:14px">건너뛰기</button>`)}
+function coachSkipTour(){coachSeq=null;coachStage2()}
 function coachStage2(){if(coachSeq){coachSeq.i++;coachSeqGo();return}const k=coachK;coachOff();onbPopShow(ONB.findIndex(x=>x.k===k)+1)}
 const ONB_SAY={
  ag:nm=>`먼저 ${nm}님께 하나만 여쭤볼게요 🎂<br>나이가 어떻게 되세요? <b>내 정보</b> 탭에 적어 두면 해마다 자동으로 +1 돼요. 다른 회원들 프로필에도 보이니까, 서로 알아가는 데 좋아요!`,
  vt:nm=>`이번엔 <b>경기 참석 투표</b>예요 🙌<br>참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트도 쌓여요!<br>쌓인 포인트로 지인도 무료로 부르고, 필요한 물품도 교환해봐요~ 🎁${ptsHelp()}`,
  an:nm=>`다음은 제가 제일 좋아하는 <b>개인별 분석</b>이에요 📊<br>서브·위닝·범실이 한눈에 보여요. 항목마다 무슨 뜻인지 하나씩 짚어 드릴게요!`,
  dr:nm=>`이제 <b>드릴</b>이에요 🎾<br>스킬마다 1~4단계 연습 목표가 있어요. 같이 살펴볼까요?`,
- rp:nm=>`이번엔 <b>가상대회</b>예요 🏆<br>우리 클럽 회원들의 경기 기록으로 계산한 전력으로 가상 대회에 출전해 볼 수 있어요. 우승·준우승하면 현수막도 걸려요!`,
+ rp:nm=>`이번엔 <b>가상대회</b>예요 🏆<br>우리 클럽 회원들의 경기 기록으로 계산한 전력으로 가상 대회에 출전해 볼 수 있어요. 우승·준우승하면 현수막도 걸려요! 입력칸마다 무슨 뜻인지 하나씩 짚어 드릴게요.`,
  rs:nm=>`마지막이에요! 경기가 끝나면 <b>이긴 팀이 점수를 입력</b>해요 🏆<br>진 팀이 입력해도 괜찮아요. 경기 시작부터 종료 1시간 뒤까지 입력할 수 있어요.`};
 let onbPopEl=null,onbPopAll=false;
 function onbPopOff(){if(onbPopEl){onbPopEl.remove();onbPopEl=null}}
