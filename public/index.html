@@ -3156,8 +3156,8 @@ const ONB_GO={
   coachTour([
    {f:()=>vis([...V().querySelectorAll(".panel h2")].find(e=>e.getClientRects().length)),m:`여기가 <b>가상대회</b>예요! 위쪽 주황색 <b>🏆 가상대회</b> 버튼으로 언제든 들어올 수 있어요. 3팀 조별 예선 후 토너먼트로 진행돼요. 입력칸마다 뜻을 짚어 드릴게요 👀`},
    {f:()=>btn("👨"),m:`먼저 <b>남복·여복</b>을 골라요. 출전할 종목이에요`},
-   {f:()=>sel(0),m:`<b>듀스코트 칸</b>이에요. 포핸드가 강한 선수를 골라요. 내가 뛰려면 두 칸 중 한 곳에 내 이름을 골라야 해요. 고르지 않으면 구경만 하는 관전 모드예요 👀`},
-   {f:()=>sel(1),m:`<b>애드코트 칸</b>이에요. 백핸드가 강한 선수를 골라요. 두 칸에 나와 파트너를 한 명씩 넣어요`},
+   {f:()=>{const a=sel(0),b=sel(1);if(!a||!b)return a;const g=(a.parentElement.parentElement||a).getBoundingClientRect();
+     return {parentElement:a,getClientRects:()=>[1],scrollIntoView:o=>a.scrollIntoView(o),getBoundingClientRect:()=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),t=Math.min(x.top,y.top),bt=Math.max(x.bottom,y.bottom),l=g.left,r=Math.max(x.right,y.right);return {left:l,right:r,top:t,bottom:bt,width:r-l,height:bt-t}}}},m:`<b>코트 선택 칸</b>이에요. 포핸드가 강한 선수는 <b>듀스코트</b>, 백핸드가 강한 선수는 <b>애드코트</b>에 골라요. 내가 뛰려면 두 칸 중 한 곳에 내 이름을 골라야 하고, 고르지 않으면 구경만 하는 관전 모드예요 👀`},
    {f:()=>btn("지역신인부"),m:`<b>출전 등급</b>이에요. 등급마다 상대 수준과 참가비가 달라요 (지역신인부 5,000원 · 전국신인부 10,000원 · 오픈부 15,000원)`},
    {f:()=>det("비회원과 출전"),m:`함께 나갈 회원이 없으면 <b>비회원</b>을 파트너로 추가할 수 있어요. 부와 상·중·하를 골라 주세요`},
    {f:()=>det("B팀 직접 정하기"),m:`<b>B팀</b>은 함께 출전하는 우리 클럽의 다른 팀이에요. 기본은 자동 추천이고, 직접 정하거나 'B팀 없이'를 고를 수도 있어요`},
@@ -3179,7 +3179,7 @@ function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=
   if(!t){c.style.display="none";sp.style.display="none";if(++coachMiss>150)return coachOff();coachRaf=requestAnimationFrame(tick);return}
   coachMiss=0;
   let r=t.getBoundingClientRect();const H=innerHeight,ch=140;
-  if(first||(performance.now()<until&&(r.bottom<20||r.top>H-20))){first=false;const bk=r.height>H*.6?"start":"center";try{t.scrollIntoView({block:bk,behavior:"instant"})}catch(e){t.scrollIntoView()}r=t.getBoundingClientRect();if(r.height<=H*.6){const d=r.top-H*.28,q=(function f(e){while(e&&e!==document.body){const o=getComputedStyle(e).overflowY;if((o==="auto"||o==="scroll")&&e.scrollHeight>e.clientHeight+2)return e;e=e.parentElement}return null})(t);try{if(q)q.scrollBy({top:d,behavior:"instant"});else window.scrollBy({top:d,behavior:"instant"})}catch(e){}}r=t.getBoundingClientRect()}
+  if(first||(performance.now()<until&&(r.bottom<20||r.top>H-20))){first=false;const bk=r.height>H*.6?"start":"center";try{t.scrollIntoView({block:bk,behavior:"instant"})}catch(e){t.scrollIntoView()}r=t.getBoundingClientRect();if(r.height<=H*.6){const d=r.top-H*.28,q=(function f(e){while(e&&e!==document.body){if(e instanceof Element){const o=getComputedStyle(e).overflowY;if((o==="auto"||o==="scroll")&&e.scrollHeight>e.clientHeight+2)return e}e=e.parentElement}return null})(t);try{if(q)q.scrollBy({top:d,behavior:"instant"});else window.scrollBy({top:d,behavior:"instant"})}catch(e){}}r=t.getBoundingClientRect()}
   const below=r.bottom+ch+14<H,top=Math.min(H-ch-10,Math.max(4,below?r.bottom+10:r.top-ch-10));
   const q2=t.getBoundingClientRect();sp.style.display="block";sp.style.left=(q2.left-6)+"px";sp.style.top=(q2.top-6)+"px";sp.style.width=(q2.width+12)+"px";sp.style.height=(q2.height+12)+"px";c.style.display="block";c.style.top=top+"px";const ar=document.getElementById("coachArr");if(ar){ar.textContent=below?"👆":"👇";ar.style.top=below?"-24px":"auto";ar.style.bottom=below?"auto":"-24px"}
   const inn=document.getElementById("coachIn");if(inn){const lx=Math.min(Math.max(r.left+r.width/2-30,0),innerWidth-300);inn.style.marginLeft=Math.max(0,lx)+"px"}
