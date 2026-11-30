@@ -3227,7 +3227,7 @@ function onbPopClose(){onbPopOff();coachSeq=null;coachOff()}
 function onbPopGo(i){onbPopOff();onbGo(ONB[i].k)}
 function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbMenuMode=!!all;all?onbPopShow(-2,true):onbPopShow(-1,false)}
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
-function onbCard(){const m=onbMe();if(!m||!isAdmin())return "";/* 일단 운영자에게만 표시 — 전체 공개 때 isAdmin 조건만 빼면 됨 */
+function onbCard(){const m=onbMe();if(!m)return "";/* 회원 전체에게 표시(게스트 제외 — onbMe가 게스트를 걸러냄) */
   if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
   if(!o.seen&&!onbPopEl&&!coachSel){o.seen=1;setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
   return `<div style="text-align:right;margin:0 0 6px"><button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#166534;background:#f0fdf4;border:2px solid #16a34a;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 rgba(22,163,74,.35)" onclick="onbPopStart(true)">❓ 시작 가이드</button></div>`}
