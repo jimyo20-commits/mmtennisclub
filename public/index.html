@@ -3197,7 +3197,7 @@ function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.
  q.n++;coachOn(it.f,`<div style="font-size:11px;color:#6b7280;font-weight:600">${q.n} / ${q.tot}</div>${it.m}`,q.k,it.l||(more?"다음 ›":"봤어요"));
  const bb=document.getElementById("coachBtns");if(bb&&more&&q.tot>=5)bb.insertAdjacentHTML("afterbegin",`<button type="button" onclick="coachSkipTour()" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:10px 16px;min-height:44px;font:inherit;font-size:14px">건너뛰기</button>`)}
 function coachSkipTour(){coachSeq=null;coachStage2()}
-function coachStage2(){if(coachSeq){coachSeq.i++;coachSeqGo();return}const k=coachK;coachOff();onbPopShow(ONB.findIndex(x=>x.k===k)+1)}
+function coachStage2(){if(coachSeq){coachSeq.i++;coachSeqGo();return}const k=coachK;coachOff();onbPopShow(onbMenuMode?-2:ONB.findIndex(x=>x.k===k)+1)}
 const ONB_SAY={
  ag:nm=>`먼저 ${nm}님께 하나만 여쭤볼게요 🎂<br>나이가 어떻게 되세요? <b>내 정보</b> 탭에 적어 두면 해마다 자동으로 +1 돼요. 다른 회원들 프로필에도 보이니까, 서로 알아가는 데 좋아요!`,
  vt:nm=>`이번엔 <b>경기 참석 투표</b>예요 🙌<br>참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트도 쌓여요!<br>쌓인 포인트로 지인도 무료로 부르고, 필요한 물품도 교환해봐요~ 🎁${ptsHelp()}`,
@@ -3205,7 +3205,8 @@ const ONB_SAY={
  dr:nm=>`이제 <b>드릴</b>이에요 🎾<br>스킬마다 1~4단계 연습 목표가 있어요. 같이 살펴볼까요?`,
  rp:nm=>`이번엔 <b>가상대회</b>예요 🏆<br>우리 클럽 회원들의 경기 기록으로 계산한 전력으로 가상 대회에 출전해 볼 수 있어요. 우승·준우승하면 현수막도 걸려요! 입력칸마다 무슨 뜻인지 하나씩 짚어 드릴게요.`,
  rs:nm=>`마지막이에요! 경기가 끝나면 <b>이긴 팀이 점수를 입력</b>해요 🏆<br>진 팀이 입력해도 괜찮아요. 경기 시작부터 종료 1시간 뒤까지 입력할 수 있어요.`};
-let onbPopEl=null,onbPopAll=false;
+let onbPopEl=null,onbPopAll=false,onbMenuMode=false;
+const ONB_MENU={ag:"🎂 나이 입력",vt:"🙌 참석 투표·포인트",an:"📊 개인별 분석",dr:"🎾 드릴 연습",rp:"🏆 가상대회",rs:"✍️ 경기 결과 입력"};
 function onbPopOff(){if(onbPopEl){onbPopEl.remove();onbPopEl=null}}
 /* i=-1 인사, 0~n-1 단계, n 마무리. 처음 보는 경우(all=false)는 이미 한 단계를 건너뜀 */
 function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{})[m.id]||(S.onb[m.id]={});if(all!==undefined)onbPopAll=all;
@@ -3213,15 +3214,18 @@ function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{}
  coachSeq=null;coachOff();onbPopOff();const nm=esc(m.name),n=ONB.length;let msg,btns;
  const B1=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;min-width:150px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:11px 22px;min-height:46px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${t}</button>`;
  const B2=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:11px 18px;min-height:46px;font:inherit;font-size:15px">${t}</button>`;
- if(i<0){msg=`안녕하세요, ${nm}님! 👋<br>저는 무명회 앱 안내를 맡은 <b>무맹이</b>예요 🎾<br>앱을 편하게 쓰는 방법을 1분 안에 알려드릴게요. 같이 둘러볼까요?`;btns=B2("다음에요","onbPopClose()")+B1("좋아요, 가봐요!","onbPopShow(0)")}
+ if(i===-2){msg=`무엇이 궁금하세요? 😊<br>궁금한 걸 골라 주세요. 차례대로 쭉 보고 싶으면 아래 <b>처음부터 보기</b>를 눌러요!`;
+  const T=ONB.map((x,j)=>`<button type="button" onclick="onbPopShow(${j},true)" style="flex:1 1 44%;cursor:pointer;border:2px solid #16a34a;background:#f0fdf4;color:#166534;border-radius:14px;padding:10px 8px;min-height:50px;font:inherit;font-size:14px;font-weight:800">${ONB_MENU[x.k]||esc(x.t)}</button>`).join("");
+  btns=T+`<div style="flex:1 1 100%;display:flex;justify-content:center;gap:10px;margin-top:4px">${B2("닫기","onbPopClose()")}${B1("처음부터 보기","onbMenuMode=false;onbPopShow(0,true)")}</div>`}
+ else if(i<0){msg=`안녕하세요, ${nm}님! 👋<br>저는 무명회 앱 안내를 맡은 <b>무맹이</b>예요 🎾<br>앱을 편하게 쓰는 방법을 1분 안에 알려드릴게요. 같이 둘러볼까요?`;btns=B2("다음에요","onbPopClose()")+B1("좋아요, 가봐요!","onbPopShow(0)")}
  else if(i>=n){msg=`끝까지 함께해 주셔서 고마워요, ${nm}님! 🎉<br>궁금한 게 생기면 홈 위쪽 <b>❓ 시작 가이드</b>를 눌러 주세요. 저는 거기 있을게요 💚`;btns=B1("닫기","onbPopClose()")}
- else{const x=ONB[i];msg=ONB_SAY[x.k](nm);btns=B2("건너뛰기","onbPopShow("+(i+1)+")")+B1(x.k==="vt"?"이해했어요 ›":"같이 해봐요 ›","onbPopGo("+i+")")}
+ else{const x=ONB[i];msg=ONB_SAY[x.k](nm);btns=B2(onbMenuMode?"목록으로":"건너뛰기",onbMenuMode?"onbPopShow(-2)":"onbPopShow("+(i+1)+")")+B1(x.k==="vt"?"이해했어요 ›":"같이 해봐요 ›","onbPopGo("+i+")")}
  const el=document.createElement("div");el.id="onbPop";el.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";
  el.innerHTML=`<div style="width:100%;max-width:360px;margin:auto;background:#fff;border:3px solid #16a34a;border-radius:24px;padding:18px 16px 16px;box-shadow:0 12px 32px rgba(0,0,0,.4);animation:onbIn .3s ease-out"><div style="display:flex;justify-content:center;margin-top:8px"><div style="transform:scale(1.35);transform-origin:center top;margin-bottom:26px">${coachMascot()}</div></div>${i>=0&&i<n?`<div style="text-align:center;font-size:12px;color:var(--muted);margin-bottom:6px">${i+1} / ${n}</div>`:""}<div style="position:relative;background:#fffbe6;border:2px solid #16a34a;border-radius:16px;padding:13px 14px;font-size:15px;font-weight:600;line-height:1.6;word-break:keep-all;color:#1f2937"><span style="position:absolute;left:50%;top:-9px;width:14px;height:14px;background:#fffbe6;border-left:2px solid #16a34a;border-top:2px solid #16a34a;transform:translateX(-50%) rotate(45deg)"></span>${msg}</div><div style="display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap">${btns}</div>${i>=0&&i<n?`<div style="text-align:center;margin-top:10px"><button type="button" onclick="onbPopClose()" style="cursor:pointer;border:0;background:none;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline">그만 볼래요</button></div>`:""}</div>`;
  document.body.appendChild(el);onbPopEl=el}
 function onbPopClose(){onbPopOff();coachSeq=null;coachOff()}
 function onbPopGo(i){onbPopOff();onbGo(ONB[i].k)}
-function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbPopShow(-1,!!all)}
+function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbMenuMode=!!all;all?onbPopShow(-2,true):onbPopShow(-1,false)}
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m||!isAdmin())return "";/* 일단 운영자에게만 표시 — 전체 공개 때 isAdmin 조건만 빼면 됨 */
   if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
