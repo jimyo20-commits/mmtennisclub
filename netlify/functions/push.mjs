@@ -14,6 +14,12 @@ const json = (body, status = 200) =>
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
 const b64u = (buf) => Buffer.from(buf).toString("base64url");
+const BET_W = ["도전 수락", "붙어보자", "콜"];
+export const betWord = (ds, g) => {
+  const key = [[...g.A].sort().join(), [...g.B].sort().join()].sort().join("|");
+  const h = [...(ds + key)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  return BET_W[h % BET_W.length];
+};
 export const epHash = (ep) => createHash("sha256").update(String(ep)).digest("hex").slice(0, 32);
 const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
@@ -120,7 +126,7 @@ export async function handle(req, store, fetcher = fetch) {
         if (!subs[mid] || !members.some((m) => m && m.id === mid)) continue;
         const mine = g.A.includes(mid) ? g.A : g.B, other = mine === g.A ? g.B : g.A;
         const me = nm(mid), pt = mine.filter((x) => x !== mid).map(nm).join("·"), op = other.map(nm).join("·"), n = i + 1;
-        const body = `${me}님, 오늘 추천 ${n}게임 도전장이 도착했어요! 🔥 ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '해볼만해!'를 눌러 주세요`;
+        const body = `${me}님, 오늘 추천 ${n}게임 도전장이 도착했어요! 🔥 ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '${betWord(ds, g)}!' 버튼을 눌러 주세요`;
         const msg = { title: "🔥 도전장이 도착했어요!", body, t: Date.now() };
         for (const sub of subs[mid]) {
           await store.setJSON("push/inbox/" + epHash(sub.endpoint), msg);
