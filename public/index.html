@@ -3282,7 +3282,10 @@ const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m)return "";/* 회원 전체에게 표시(게스트 제외 — onbMe가 게스트를 걸러냄) */
   if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
   if(!o.seen&&!onbPopEl&&!coachSel){o.seen=1;setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
-  return `<div style="text-align:right;margin:0 0 6px"><button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#166534;background:#f0fdf4;border:2px solid #16a34a;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 rgba(22,163,74,.35)" onclick="onbPopStart(true)">❓ 시작 가이드</button>${pushBtn()}</div>`}
+  return `<div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin:0 0 6px"><button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#166534;background:#f0fdf4;border:2px solid #16a34a;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 rgba(22,163,74,.35)" onclick="onbPopStart(true)">❓ 시작 가이드</button>${pushBtn()}${instBtn()}</div>`}
+/* 모바일 브라우저(설치 전)에서는 안드로이드·기타도 '앱 설치' 버튼을 보여줘요. 아이폰은 pushBtn이 같은 역할의 '앱 설치하기' 버튼이에요 */
+function instBtn(){if(pushIos()||instStandalone()||!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent))return"";
+  return `<button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px;color:#1e40af;background:#eff6ff;border:2px solid #3b82f6" onclick="instOpen('android')">📲 앱 설치</button>`}
 /* 푸시 알림: 추천매치 확정 시 선수에게 알려줘요(서버 /api/push). 폰마다 한 번 '알림 켜기'가 필요하고, 아이폰은 홈 화면에 추가한 앱에서만 가능해요. */
 /* 앱 설치 안내: 아이폰은 설치 버튼이 따로 없어서 사파리의 [공유] → [홈 화면에 추가]를 써야 하고, 카카오톡 같은 앱 안 브라우저에서는 그 메뉴가 없어요 */
 const instInApp=()=>/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps/i.test(navigator.userAgent);
@@ -3303,7 +3306,7 @@ const PUSH={on:false,chk:false,busy:false};
 const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&SYNC.on;
 const pushIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!("PushManager" in window);
 function pushCheck(){if(PUSH.chk||!pushOK())return;PUSH.chk=true;navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sb=>{const on=!!sb&&Notification.permission==="granted";if(on!==PUSH.on){PUSH.on=on;softRender()}}).catch(()=>{})}
-function pushBtn(){if(!SYNC.on&&!pushIos())return"";const st="cursor:pointer;font:inherit;font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px;margin-left:6px";
+function pushBtn(){if(!SYNC.on&&!pushIos())return"";const st="cursor:pointer;font:inherit;font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px";
   if(pushIos())return `<button type="button" id="pushBtn" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="instOpen('ios')">📲 앱 설치하기</button>`;
   if(!pushOK())return"";pushCheck();
   return PUSH.on?`<button type="button" id="pushBtn" style="${st};color:#166534;background:#f0fdf4;border:2px solid #16a34a" onclick="pushToggle()">🔔 알림 켜짐</button>`:`<button type="button" id="pushBtn" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="pushToggle()">🔕 알림 켜기</button>`}
