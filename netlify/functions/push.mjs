@@ -3,6 +3,7 @@
 //  GET  /api/push?inbox=<해시>    푸시를 받은 기기가 보여 줄 알림 문구 가져가기
 //  POST /api/push {a:"sub",mid,sub}      이 기기의 알림 켜기
 //  POST /api/push {a:"unsub",mid,endpoint} 이 기기의 알림 끄기
+//  POST /api/push {a:"live",ds,id} 현장 즉석 게임 알림
 //  POST /api/push {a:"reco",ds}    추천매치 확정 알림 (문구는 서버가 정하고, 확정된 데이터가 있을 때 한 번만 보냄)
 // 푸시 신호만 보내고(내용 없음) 기기가 문구를 이 API에서 가져가는 방식이라 암호화 라이브러리가 필요 없어요.
 import { getStore } from "@netlify/blobs";
@@ -108,11 +109,23 @@ export async function handle(req, store, fetcher = fetch) {
     });
     return json({ ok: true });
   }
-  if (b.a === "reco") {
+  if (b.a === "reco" || b.a === "live") {
     const ds = String(b.ds || "");
-    const games = st.recoFix && st.recoFix[ds];
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !st.recoOk || !st.recoOk[ds] || !Array.isArray(games) || !games.length) return json({ ok: false, error: "not confirmed" });
-    const tag = "push/sent/reco-" + ds + "-" + createHash("sha256").update(JSON.stringify(games.map((g) => [g.A, g.B]))).digest("hex").slice(0, 12);
+    let games, tag, label, title;
+    if (b.a === "reco") {
+      games = st.recoFix && st.recoFix[ds];
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !st.recoOk || !st.recoOk[ds] || !Array.isArray(games) || !games.length) return json({ ok: false, error: "not confirmed" });
+      tag = "push/sent/reco-" + ds + "-" + createHash("sha256").update(JSON.stringify(games.map((g) => [g.A, g.B]))).digest("hex").slice(0, 12);
+      label = (n) => `오늘 추천 ${n}게임 도전장이 도착했어요! 🔥`;
+      title = "🔥 도전장이 도착했어요!";
+    } else {
+      const lg = st.liveG && Array.isArray(st.liveG[ds]) ? st.liveG[ds].find((x) => x && x.id === String(b.id || "")) : null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !lg || !Array.isArray(lg.A) || !Array.isArray(lg.B)) return json({ ok: false, error: "not found" });
+      games = [lg];
+      tag = "push/sent/live-" + ds + "-" + lg.id;
+      label = () => "방금 즉석 게임이 잡혔어요! ⚡";
+      title = "⚡ 즉석 도전장이 도착했어요!";
+    }
     const first = await store.setJSON(tag, { t: Date.now() }, { onlyIfNew: true });
     if (first && first.modified === false) return json({ ok: true, sent: 0, dup: true });
     const nm = (id) => { const m = members.find((x) => x && x.id === id) || (Array.isArray(st.guests) ? st.guests.find((x) => x && x.id === id) : null); return m ? m.name : "게스트"; };
@@ -126,8 +139,8 @@ export async function handle(req, store, fetcher = fetch) {
         if (!subs[mid] || !members.some((m) => m && m.id === mid)) continue;
         const mine = g.A.includes(mid) ? g.A : g.B, other = mine === g.A ? g.B : g.A;
         const me = nm(mid), pt = mine.filter((x) => x !== mid).map(nm).join("·"), op = other.map(nm).join("·"), n = i + 1;
-        const body = `${me}님, 오늘 추천 ${n}게임 도전장이 도착했어요! 🔥 ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '${betWord(ds, g)}!' 버튼을 눌러 주세요`;
-        const msg = { title: "🔥 도전장이 도착했어요!", body, t: Date.now() };
+        const body = `${me}님, ${label(n)} ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '${betWord(ds, g)}!' 버튼을 눌러 주세요`;
+        const msg = { title, body, t: Date.now() };
         for (const sub of subs[mid]) {
           await store.setJSON("push/inbox/" + epHash(sub.endpoint), msg);
           const code = await sendTickle(keys, sub, subject, fetcher);
