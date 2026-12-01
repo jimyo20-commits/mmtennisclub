@@ -120,14 +120,8 @@ export async function handle(req, store, fetcher = fetch) {
         if (!subs[mid] || !members.some((m) => m && m.id === mid)) continue;
         const mine = g.A.includes(mid) ? g.A : g.B, other = mine === g.A ? g.B : g.A;
         const me = nm(mid), pt = mine.filter((x) => x !== mid).map(nm).join("·"), op = other.map(nm).join("·"), n = i + 1;
-        const T = [
-          `${me}님, 오늘 추천 ${n}게임 도전장이 도착했어요! 🔥 ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '해볼만해!'를 눌러 주세요`,
-          `${me}님, ${pt}님과 호흡을 맞출 시간이에요! ${op} 팀과의 멋진 승부가 기다려요 🎾 앱에서 '해볼만해!'를 눌러 주세요`,
-          `오늘의 한판, ${me}·${pt} vs ${op}! 해볼 만하신가요? 💪 앱에서 '해볼만해!'로 응답해 주세요`,
-          `${me}님, 좋은 상대를 만났어요! ${op} 팀과 한판, 기대돼요 😄 ${pt}님과 함께 '해볼만해!'를 눌러 주세요`,
-        ];
-        const h = [...(mid + ds)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-        const msg = { title: "🔥 도전장이 도착했어요!", body: T[h % T.length], t: Date.now() };
+        const body = `${me}님, 오늘 추천 ${n}게임 도전장이 도착했어요! 🔥 ${pt}님과 한 팀으로 ${op} 팀에 맞서 보세요. 앱에서 '해볼만해!'를 눌러 주세요`;
+        const msg = { title: "🔥 도전장이 도착했어요!", body, t: Date.now() };
         for (const sub of subs[mid]) {
           await store.setJSON("push/inbox/" + epHash(sub.endpoint), msg);
           const code = await sendTickle(keys, sub, subject, fetcher);
