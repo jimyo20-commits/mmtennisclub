@@ -2910,7 +2910,7 @@ const recoLockMsg=()=>alert("확정된 추천매치예요.\n다시 짜려면 먼
 function recoConfirm(){if(!isAdmin()||recoTest.on)return;const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds;
   if(!confirm("지금 추천매치를 확정할까요?\n확정하면 참석 변동이나 다시 짜기로 바뀌지 않고, 이 화면과 경기 결과 입력 등 추천매치를 쓰는 모든 곳에 같은 조합이 쓰여요."))return;
   if(!S.recoFix)S.recoFix={};if(!S.recoLock)S.recoLock={};if(!S.recoOk)S.recoOk={};
-  S.recoFix[ds]=recoSnap(c.games);S.recoLock[ds]=1;S.recoOk[ds]=1;_rmC=null;save();render()}
+  S.recoFix[ds]=recoSnap(c.games);S.recoLock[ds]=1;S.recoOk[ds]=1;_rmC=null;save();render();if(SYNC.on)pushReco(ds)}
 function recoUnconfirm(){if(!isAdmin())return;const c=recoCalc();if(!c)return;const ds=c.u.ds;
   if(!confirm("확정을 취소할까요?\n취소하면 다시 짜기가 가능해져요. (지금 조합은 그대로 유지돼요)"))return;
   if(S.recoOk)delete S.recoOk[ds];if(!voteClosed(ds)&&S.recoLock)delete S.recoLock[ds];save();render()}
@@ -3278,7 +3278,28 @@ const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m)return "";/* 회원 전체에게 표시(게스트 제외 — onbMe가 게스트를 걸러냄) */
   if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
   if(!o.seen&&!onbPopEl&&!coachSel){o.seen=1;setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
-  return `<div style="text-align:right;margin:0 0 6px"><button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#166534;background:#f0fdf4;border:2px solid #16a34a;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 rgba(22,163,74,.35)" onclick="onbPopStart(true)">❓ 시작 가이드</button></div>`}
+  return `<div style="text-align:right;margin:0 0 6px"><button type="button" style="cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#166534;background:#f0fdf4;border:2px solid #16a34a;border-radius:99px;padding:6px 14px;box-shadow:0 2px 0 rgba(22,163,74,.35)" onclick="onbPopStart(true)">❓ 시작 가이드</button>${pushBtn()}</div>`}
+/* 푸시 알림: 추천매치 확정 시 선수에게 알려줘요(서버 /api/push). 폰마다 한 번 '알림 켜기'가 필요하고, 아이폰은 홈 화면에 추가한 앱에서만 가능해요. */
+const PUSH={on:false,chk:false,busy:false};
+const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window&&SYNC.on;
+const pushIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!("PushManager" in window);
+function pushCheck(){if(PUSH.chk||!pushOK())return;PUSH.chk=true;navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sb=>{const on=!!sb&&Notification.permission==="granted";if(on!==PUSH.on){PUSH.on=on;softRender()}}).catch(()=>{})}
+function pushBtn(){if(!SYNC.on)return"";const st="cursor:pointer;font:inherit;font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px;margin-left:6px";
+  if(pushIos())return `<button type="button" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="alert('아이폰은 사파리에서 [공유] → [홈 화면에 추가]로 앱을 설치한 뒤, 그 앱에서 알림을 켤 수 있어요.')">🔔 알림 켜는 법</button>`;
+  if(!pushOK())return"";pushCheck();
+  return PUSH.on?`<button type="button" style="${st};color:#166534;background:#f0fdf4;border:2px solid #16a34a" onclick="pushToggle()">🔔 알림 켜짐</button>`:`<button type="button" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="pushToggle()">🔕 알림 켜기</button>`}
+const pushKey=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function pushToggle(){if(PUSH.busy||!onbMe())return;PUSH.busy=true;
+  try{const reg=await navigator.serviceWorker.ready,cur=await reg.pushManager.getSubscription();
+    if(PUSH.on&&cur){await fetch("/api/push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"unsub",mid:me,endpoint:cur.endpoint})});await cur.unsubscribe();PUSH.on=false;alert("이 폰의 알림을 껐어요.")}
+    else{const p=await Notification.requestPermission();if(p!=="granted"){alert("알림이 허용되지 않았어요.\n폰 설정에서 이 앱의 알림을 허용한 뒤 다시 눌러 주세요.");PUSH.busy=false;return}
+      const k=await (await fetch("/api/push",{cache:"no-store"})).json();
+      const sub=cur||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:pushKey(k.key)});
+      const r=await fetch("/api/push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"sub",mid:me,sub:sub.toJSON()})}).then(x=>x.json());
+      if(!r.ok)throw new Error("sub");PUSH.on=true;alert("알림을 켰어요! 추천매치 대진이 확정되면 알려드릴게요.")}
+  }catch(e){alert("알림을 켜지 못했어요. 잠시 뒤 다시 시도해 주세요.")}
+  PUSH.busy=false;render()}
+async function pushReco(ds){for(let i=0;i<4;i++){await new Promise(r=>setTimeout(r,i?2500:1500));try{const r=await fetch("/api/push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"reco",ds})}).then(x=>x.json());if(r.ok||r.error!=="not confirmed")return}catch(e){}}}
 function onbClose(){const m=onbMe();if(!m)return;if(!S.onb)S.onb={};(S.onb[m.id]=S.onb[m.id]||{}).x=1;save();render()}
 function onbReopen(){const m=onbMe();if(!m)return;if(!S.onb)S.onb={};(S.onb[m.id]=S.onb[m.id]||{}).x=0;save();render()}
 function onbVisit(){const m=onbMe();if(!m||tab!=="analysis")return;if(!S.onb)S.onb={};const o=S.onb[m.id]=S.onb[m.id]||{};if(!o.an){o.an=1;setTimeout(()=>{try{save()}catch(e){}},300)}}

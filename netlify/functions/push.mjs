@@ -1,0 +1,141 @@
+// 무명회 테니스 클럽 - 푸시 알림 API (Netlify Functions + Netlify Blobs, 외부 라이브러리 없음)
+//  GET  /api/push                 앱 서버 공개키 (없으면 처음 한 번 자동 생성)
+//  GET  /api/push?inbox=<해시>    푸시를 받은 기기가 보여 줄 알림 문구 가져가기
+//  POST /api/push {a:"sub",mid,sub}      이 기기의 알림 켜기
+//  POST /api/push {a:"unsub",mid,endpoint} 이 기기의 알림 끄기
+//  POST /api/push {a:"reco",ds}    추천매치 확정 알림 (문구는 서버가 정하고, 확정된 데이터가 있을 때 한 번만 보냄)
+// 푸시 신호만 보내고(내용 없음) 기기가 문구를 이 API에서 가져가는 방식이라 암호화 라이브러리가 필요 없어요.
+import { getStore } from "@netlify/blobs";
+import { createHash, createPrivateKey, generateKeyPairSync, sign } from "node:crypto";
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+const b64u = (buf) => Buffer.from(buf).toString("base64url");
+export const epHash = (ep) => createHash("sha256").update(String(ep)).digest("hex").slice(0, 32);
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// ---- 서버 키(VAPID): 처음 한 번 만들어서 저장 --------------------------------
+export async function getKeys(store) {
+  let k = await store.get("push/vapid", { type: "json" });
+  if (k && k.priv && k.pub) return k;
+  const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+  const j = publicKey.export({ format: "jwk" });
+  const pub = b64u(Buffer.concat([Buffer.from([4]), Buffer.from(j.x, "base64url"), Buffer.from(j.y, "base64url")]));
+  const mine = { pub, priv: privateKey.export({ format: "jwk" }) };
+  await store.setJSON("push/vapid", mine, { onlyIfNew: true });
+  k = await store.get("push/vapid", { type: "json" });
+  return k || mine;
+}
+
+export function vapidAuth(keys, endpoint, subject) {
+  const aud = new URL(endpoint).origin;
+  const head = b64u(JSON.stringify({ typ: "JWT", alg: "ES256" }));
+  const body = b64u(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: subject }));
+  const sig = sign("sha256", Buffer.from(head + "." + body), { key: createPrivateKey({ key: keys.priv, format: "jwk" }), dsaEncoding: "ieee-p1363" });
+  return "vapid t=" + head + "." + body + _sig(sig) + ", k=" + keys.pub;
+}
+const _sig = (s) => "." + b64u(s);
+
+// ---- 구독 목록 -----------------------------------------------------------
+async function updateSubs(store, fn) {
+  for (let i = 0; i < 8; i++) {
+    const e = await store.getWithMetadata("push/subs", { type: "json", consistency: "strong" });
+    const cur = e && isObj(e.data) ? e.data : {};
+    const next = fn(structuredClone(cur));
+    const r = e ? await store.setJSON("push/subs", next, { onlyIfMatch: e.etag }) : await store.setJSON("push/subs", next, { onlyIfNew: true });
+    if (r && r.modified === false) { await new Promise((x) => setTimeout(x, 30 + Math.random() * 90)); continue; }
+    return next;
+  }
+  return null;
+}
+
+async function sendTickle(keys, sub, subject, fetcher) {
+  try {
+    const res = await fetcher(sub.endpoint, {
+      method: "POST",
+      headers: { Authorization: vapidAuth(keys, sub.endpoint, subject), TTL: "3600", Urgency: "high", "Content-Length": "0" },
+    });
+    return res.status;
+  } catch (_) { return 0; }
+}
+
+export async function handle(req, store, fetcher = fetch) {
+  const url = new URL(req.url);
+  const subject = url.origin.startsWith("https") ? url.origin : "https://mmtenniscl.netlify.app";
+
+  if (req.method === "GET") {
+    const ib = url.searchParams.get("inbox");
+    if (ib) {
+      if (!/^[0-9a-f]{32}$/.test(ib)) return json({ ok: false }, 400);
+      const m = await store.get("push/inbox/" + ib, { type: "json" });
+      return json({ ok: true, msg: m || null });
+    }
+    const k = await getKeys(store);
+    return json({ ok: true, key: k.pub });
+  }
+  if (req.method !== "POST") return json({ ok: false }, 405);
+
+  let b;
+  try { b = await req.json(); } catch { return json({ ok: false, error: "bad json" }, 400); }
+  const cur = await store.get("state", { type: "json" });
+  const st = cur && cur.state ? cur.state : {};
+  const members = Array.isArray(st.members) ? st.members : [];
+
+  if (b.a === "sub") {
+    const s = b.sub;
+    if (!members.some((m) => m && m.id === b.mid)) return json({ ok: false, error: "member" }, 400);
+    if (!s || typeof s.endpoint !== "string" || !/^https:\/\//.test(s.endpoint) || s.endpoint.length > 600) return json({ ok: false, error: "sub" }, 400);
+    await updateSubs(store, (o) => {
+      Object.keys(o).forEach((k) => { o[k] = (o[k] || []).filter((x) => x.endpoint !== s.endpoint); if (!o[k].length) delete o[k]; });
+      o[b.mid] = [...(o[b.mid] || []), { endpoint: s.endpoint }].slice(-5);
+      return o;
+    });
+    return json({ ok: true });
+  }
+  if (b.a === "unsub") {
+    await updateSubs(store, (o) => {
+      if (o[b.mid]) { o[b.mid] = o[b.mid].filter((x) => x.endpoint !== b.endpoint); if (!o[b.mid].length) delete o[b.mid]; }
+      return o;
+    });
+    return json({ ok: true });
+  }
+  if (b.a === "reco") {
+    const ds = String(b.ds || "");
+    const games = st.recoFix && st.recoFix[ds];
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(ds) || !st.recoOk || !st.recoOk[ds] || !Array.isArray(games) || !games.length) return json({ ok: false, error: "not confirmed" });
+    const tag = "push/sent/reco-" + ds + "-" + createHash("sha256").update(JSON.stringify(games.map((g) => [g.A, g.B]))).digest("hex").slice(0, 12);
+    const first = await store.setJSON(tag, { t: Date.now() }, { onlyIfNew: true });
+    if (first && first.modified === false) return json({ ok: true, sent: 0, dup: true });
+    const nm = (id) => { const m = members.find((x) => x && x.id === id); return m ? m.name : "게스트"; };
+    const keys = await getKeys(store);
+    const subs = (await store.get("push/subs", { type: "json" })) || {};
+    let sent = 0;
+    const dead = [];
+    for (let i = 0; i < games.length; i++) {
+      const g = games[i];
+      for (const mid of [...g.A, ...g.B]) {
+        if (!subs[mid] || !members.some((m) => m && m.id === mid)) continue;
+        const msg = {
+          title: "🎾 오늘의 추천매치 대진 확정!",
+          body: `${nm(mid)}님, 추천 ${i + 1}게임 선수예요! ${g.A.map(nm).join("·")} vs ${g.B.map(nm).join("·")} — 앱에서 '해볼만해!'를 눌러 주세요`,
+          t: Date.now(),
+        };
+        for (const sub of subs[mid]) {
+          await store.setJSON("push/inbox/" + epHash(sub.endpoint), msg);
+          const code = await sendTickle(keys, sub, subject, fetcher);
+          if (code >= 200 && code < 300) sent++;
+          else if (code === 404 || code === 410) dead.push(sub.endpoint);
+        }
+      }
+    }
+    if (dead.length) await updateSubs(store, (o) => { Object.keys(o).forEach((k) => { o[k] = o[k].filter((x) => !dead.includes(x.endpoint)); if (!o[k].length) delete o[k]; }); return o; });
+    return json({ ok: true, sent });
+  }
+  return json({ ok: false, error: "action" }, 400);
+}
+
+export default async (req) => handle(req, getStore({ name: "moomyung", consistency: "strong" }));
+export const config = { path: "/api/push" };

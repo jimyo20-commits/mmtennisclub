@@ -1,4 +1,4 @@
-const CACHE="moomyung-v2";
+const CACHE="moomyung-v3";
 const ASSETS=["./","manifest.json","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","icons/apple-touch-icon.png"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -8,3 +8,15 @@ self.addEventListener("fetch",e=>{
   if(r.method!=="GET"||u.origin!==location.origin||u.pathname.startsWith("/api/"))return;
   e.respondWith(fetch(r).then(res=>{const copy=res.clone();caches.open(CACHE).then(c=>c.put(r,copy)).catch(()=>{});return res}).catch(()=>caches.match(r).then(m=>m||caches.match("./"))));
 });
+
+// 푸시 알림: 서버가 신호만 보내면 이 기기의 알림 문구를 /api/push에서 가져와 보여줘요
+self.addEventListener("push",e=>{e.waitUntil((async()=>{
+  let msg={title:"🎾 무명회",body:"새 소식이 있어요. 앱을 열어 확인해 주세요."};
+  try{const sb=await self.registration.pushManager.getSubscription();if(sb){
+    const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(sb.endpoint)),hex=[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,32);
+    const j=await fetch("/api/push?inbox="+hex,{cache:"no-store"}).then(r=>r.json());if(j&&j.msg&&j.msg.body)msg=j.msg}}catch(_){}
+  await self.registration.showNotification(msg.title,{body:msg.body,icon:"icons/icon-192.png",badge:"icons/icon-192.png",tag:"mm-reco",renotify:true,data:{url:"./"}})})())});
+self.addEventListener("notificationclick",e=>{e.notification.close();e.waitUntil((async()=>{
+  const L=await clients.matchAll({type:"window",includeUncontrolled:true});
+  for(const c of L){if("focus" in c){await c.focus();return}}
+  if(clients.openWindow)await clients.openWindow("./")})())});
