@@ -3163,6 +3163,7 @@ function drillHomeCard(){
   return `<div class="panel" style="word-break:keep-all;border:2px solid #16a34a">${head}${main}${mis}${club}</div>`}
 /* 처음 오신 분을 위한 시작 가이드(체크리스트): 이름을 부르며 친근하게, 직접 해보면 자동 체크 */
 const ONB=[
+ {k:"nt",t:"알림 켜기",d:"추천매치 대진이 확정되면 바로 알려 드려요 🔔",ok:m=>PUSH.on||(!pushOK()&&!pushIos())},
  {k:"ag",t:"내 나이 입력하기",d:"내 정보 탭에서 나이만 적어 주세요. 다른 회원 프로필에도 나이가 보여서 서로 친해지기 좋아요 🎂",ok:m=>m.age!=null&&m.age!==""},
  {k:"vt",t:"다음 경기 참석 투표하기",d:"참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트가 쌓여요 🙌",ok:m=>Object.values(S.votes||{}).some(v=>v&&v[m.id])||Object.values(S.attend||{}).some(v=>v&&v[m.id])},
  {k:"an",t:"내 분석 구경하기",d:"내 서브·위닝·범실이 한눈에 보여요. 재밌어요 📊",ok:(m,o)=>!!o.an},
@@ -3171,6 +3172,7 @@ const ONB=[
  {k:"rs",t:"경기 끝나면 결과 입력하기",d:"경기가 끝나면 이긴 팀이 점수를 입력해요. 진 팀이 입력해도 괜찮아요 🏆",ok:m=>(S.matches||[]).some(g=>g&&g.by===m.id)}];
 /* 무맹이 길잡이: 항목의 '해볼게요'를 누르면 해당 화면으로 가서, 눌러볼 곳을 무맹이가 가리킨다 */
 const ONB_GO={
+ nt:()=>{showVote=false;tab="home";render();window.scrollTo(0,0);coachOn(()=>document.getElementById("pushBtn"),"여기 <b>알림 켜기</b>를 눌러 허용해 주세요! 대진이 확정되면 바로 알려 드려요 🔔 이미 켜져 있다면 그대로 두고 아래 버튼을 눌러요","nt")},
  ag:()=>{showVote=false;tab="mine";render();coachOn("input[onchange^=setAge]","나이를 여기에 적어 주세요!","ag")},
  vt:()=>{showVote=true;render();coachOn(()=>{const b=[...document.querySelectorAll(".sheet button")].find(e=>(e.getAttribute("onclick")||"").startsWith("vote(")&&e.getClientRects().length&&!e.disabled);return b&&b.parentElement},"참석·미정·불참 중에 골라 눌러 보세요. 바꿔 눌러도 괜찮아요! 다 정했으면 아래 <b>투표했어요</b>를 눌러요","vt")},
  an:()=>{showVote=false;tab="analysis";anTop=true;anSec.s=1;
@@ -3222,7 +3224,7 @@ function coachMascot(){const G="stroke=\"#166534\" stroke-width=\"2\"";
 let coachHit=null;function coachOff(){coachSel="";if(coachHit){document.removeEventListener("click",coachHit,true);document.removeEventListener("focusin",coachHit,true);coachHit=null}if(coachRaf)cancelAnimationFrame(coachRaf);coachRaf=0;const c=document.getElementById("coach");if(c)c.remove();const sp0=document.getElementById("coachSpot");if(sp0)sp0.remove();document.querySelectorAll(".coachhl").forEach(x=>x.classList.remove("coachhl"))}
 function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=msg;coachMiss=0;let first=true;const until=performance.now()+1500;
  const c=document.createElement("div");c.id="coach";c.style.cssText="position:fixed;z-index:99999;left:0;top:0;width:100%;pointer-events:none;display:none";
- c.innerHTML=`<div id="coachIn" style="display:flex;align-items:center;gap:8px;padding:0 10px">${coachMascot()}<div id="coachB" style="position:relative;background:#fffbe6;color:#1f2937;border:2px solid #16a34a;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;line-height:1.45;word-break:keep-all;box-shadow:0 4px 10px rgba(0,0,0,.2);pointer-events:auto"><span id="coachArr" style="position:absolute;left:-2px;font-size:20px;line-height:1"></span>${msg}</div></div><div id="coachBtns" style="display:flex;justify-content:center;gap:10px;padding:10px 12px 0;pointer-events:auto"><button type="button" onclick="coachStage2()" style="flex:none;min-width:130px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:10px 22px;min-height:44px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${label||(k==="ag"?"적었어요":k==="vt"?"투표했어요":"알겠어요")}</button></div>`;
+ c.innerHTML=`<div id="coachIn" style="display:flex;align-items:center;gap:8px;padding:0 10px">${coachMascot()}<div id="coachB" style="position:relative;background:#fffbe6;color:#1f2937;border:2px solid #16a34a;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;line-height:1.45;word-break:keep-all;box-shadow:0 4px 10px rgba(0,0,0,.2);pointer-events:auto"><span id="coachArr" style="position:absolute;left:-2px;font-size:20px;line-height:1"></span>${msg}</div></div><div id="coachBtns" style="display:flex;justify-content:center;gap:10px;padding:10px 12px 0;pointer-events:auto"><button type="button" onclick="coachStage2()" style="flex:none;min-width:130px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:10px 22px;min-height:44px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${label||(k==="nt"?"켰어요":k==="ag"?"적었어요":k==="vt"?"투표했어요":"알겠어요")}</button></div>`;
  const sp=document.createElement("div");sp.id="coachSpot";sp.style.cssText="position:fixed;z-index:99990;display:none;pointer-events:none;border-radius:12px;box-shadow:0 0 0 9999px rgba(15,23,42,.62);outline:3px solid #f59e0b;transition:none";document.body.appendChild(sp);document.body.appendChild(c);
  const tick=()=>{if(!coachSel)return;const t=typeof coachSel==="function"?(()=>{const e=coachSel();return e&&e.getClientRects().length?e:null})():[...document.querySelectorAll(coachSel)].find(e=>e.getClientRects().length);
   if(!t){c.style.display="none";sp.style.display="none";if(++coachMiss>150)return coachOff();coachRaf=requestAnimationFrame(tick);return}
@@ -3248,6 +3250,7 @@ function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.
 function coachSkipTour(){coachSeq=null;coachStage2()}
 function coachStage2(){if(coachSeq){coachSeq.i++;coachSeqGo();return}const k=coachK;coachOff();onbPopShow(onbMenuMode?-2:ONB.findIndex(x=>x.k===k)+1)}
 const ONB_SAY={
+ nt:nm=>`먼저 <b>알림</b>부터 켜 둘까요? 🔔<br>오늘의 추천매치 대진이 확정되면 바로 알려 드려요. 도전장을 빨리 받아볼수록 경기가 더 재미있어져요!<br><small style="font-weight:400">아이폰은 홈 화면에 추가한 앱에서만 켤 수 있어요.</small>`,
  ag:nm=>`먼저 ${nm}님께 하나만 여쭤볼게요 🎂<br>나이가 어떻게 되세요? <b>내 정보</b> 탭에 적어 두면 해마다 자동으로 +1 돼요. 다른 회원들 프로필에도 보이니까, 서로 알아가는 데 좋아요!`,
  vt:nm=>`이번엔 <b>경기 참석 투표</b>예요 🙌<br>참석·미정·불참 중 하나만 눌러도 괜찮아요. 투표하면 포인트도 쌓여요!<br>쌓인 포인트로 지인도 무료로 부르고, 필요한 물품도 교환해봐요~ 🎁${ptsHelp()}`,
  an:nm=>`다음은 제가 제일 좋아하는 <b>개인별 분석</b>이에요 📊<br>서브·위닝·범실이 한눈에 보여요. 항목마다 무슨 뜻인지 하나씩 짚어 드릴게요!`,
@@ -3255,7 +3258,7 @@ const ONB_SAY={
  rp:nm=>`이번엔 <b>가상대회</b>예요 🏆<br>우리 클럽 회원들의 경기 기록으로 계산한 전력으로 가상 대회에 출전해 볼 수 있어요. 우승·준우승하면 현수막도 걸려요! 입력칸마다 무슨 뜻인지 하나씩 짚어 드릴게요.`,
  rs:nm=>`마지막이에요! 경기가 끝나면 <b>이긴 팀이 점수를 입력</b>해요 🏆<br>진 팀이 입력해도 괜찮아요. 경기 시작부터 종료 1시간 뒤까지 입력할 수 있어요.`};
 let onbPopEl=null,onbPopAll=false,onbMenuMode=false;
-const ONB_MENU={ag:"🎂 나이 입력",vt:"🙌 참석 투표·포인트",an:"📊 개인별 분석",dr:"🎾 드릴 연습",rp:"🏆 가상대회",rs:"✍️ 경기 결과 입력"};
+const ONB_MENU={nt:"🔔 알림 켜기",ag:"🎂 나이 입력",vt:"🙌 참석 투표·포인트",an:"📊 개인별 분석",dr:"🎾 드릴 연습",rp:"🏆 가상대회",rs:"✍️ 경기 결과 입력"};
 function onbPopOff(){if(onbPopEl){onbPopEl.remove();onbPopEl=null}}
 /* i=-1 인사, 0~n-1 단계, n 마무리. 처음 보는 경우(all=false)는 이미 한 단계를 건너뜀 */
 function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{})[m.id]||(S.onb[m.id]={});if(all!==undefined)onbPopAll=all;
@@ -3264,7 +3267,7 @@ function onbPopShow(i,all){const m=onbMe();if(!m)return;const o=(S.onb=S.onb||{}
  const B1=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;min-width:150px;cursor:pointer;border:0;background:#16a34a;color:#fff;border-radius:99px;padding:11px 22px;min-height:46px;font:inherit;font-size:16px;font-weight:800;box-shadow:0 3px 8px rgba(0,0,0,.25)">${t}</button>`;
  const B2=(t,f)=>`<button type="button" onclick="${f}" style="flex:none;cursor:pointer;border:0;background:#e5e7eb;color:#374151;border-radius:99px;padding:11px 18px;min-height:46px;font:inherit;font-size:15px">${t}</button>`;
  if(i===-2){msg=`무엇이 궁금하세요? 😊<br>궁금한 걸 골라 주세요. 차례대로 쭉 보고 싶으면 아래 <b>처음부터 보기</b>를 눌러요!`;
-  const T=ONB.map((x,j)=>`<button type="button" onclick="onbPopShow(${j},true)" style="flex:1 1 44%;cursor:pointer;border:2px solid #16a34a;background:#f0fdf4;color:#166534;border-radius:14px;padding:10px 8px;min-height:50px;font:inherit;font-size:14px;font-weight:800">${ONB_MENU[x.k]||esc(x.t)}</button>`).join("");
+  const T=ONB.map((x,j)=>x.k==="nt"&&!pushOK()&&!pushIos()?"":`<button type="button" onclick="onbPopShow(${j},true)" style="flex:1 1 44%;cursor:pointer;border:2px solid #16a34a;background:#f0fdf4;color:#166534;border-radius:14px;padding:10px 8px;min-height:50px;font:inherit;font-size:14px;font-weight:800">${ONB_MENU[x.k]||esc(x.t)}</button>`).join("");
   btns=T+`<div style="flex:1 1 100%;display:flex;justify-content:center;gap:10px;margin-top:4px">${B2("닫기","onbPopClose()")}${B1("처음부터 보기","onbMenuMode=false;onbPopShow(0,true)")}</div>`}
  else if(i<0){msg=`안녕하세요, ${nm}님! 👋<br>저는 무명회 앱 안내를 맡은 <b>무맹이</b>예요 🎾<br>앱을 편하게 쓰는 방법을 1분 안에 알려드릴게요. 같이 둘러볼까요?`;btns=B2("다음에요","onbPopClose()")+B1("좋아요, 가봐요!","onbPopShow(0)")}
  else if(i>=n){msg=`끝까지 함께해 주셔서 고마워요, ${nm}님! 🎉<br>궁금한 게 생기면 홈 위쪽 <b>❓ 시작 가이드</b>를 눌러 주세요. 저는 거기 있을게요 💚`;btns=B1("닫기","onbPopClose()")}
@@ -3286,9 +3289,9 @@ const pushOK=()=>"serviceWorker" in navigator&&"PushManager" in window&&"Notific
 const pushIos=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)&&!("PushManager" in window);
 function pushCheck(){if(PUSH.chk||!pushOK())return;PUSH.chk=true;navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription()).then(sb=>{const on=!!sb&&Notification.permission==="granted";if(on!==PUSH.on){PUSH.on=on;softRender()}}).catch(()=>{})}
 function pushBtn(){if(!SYNC.on)return"";const st="cursor:pointer;font:inherit;font-size:14px;font-weight:800;border-radius:99px;padding:6px 14px;margin-left:6px";
-  if(pushIos())return `<button type="button" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="alert('아이폰은 사파리에서 [공유] → [홈 화면에 추가]로 앱을 설치한 뒤, 그 앱에서 알림을 켤 수 있어요.')">🔔 알림 켜는 법</button>`;
+  if(pushIos())return `<button type="button" id="pushBtn" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="alert('아이폰은 사파리에서 [공유] → [홈 화면에 추가]로 앱을 설치한 뒤, 그 앱에서 알림을 켤 수 있어요.')">🔔 알림 켜는 법</button>`;
   if(!pushOK())return"";pushCheck();
-  return PUSH.on?`<button type="button" style="${st};color:#166534;background:#f0fdf4;border:2px solid #16a34a" onclick="pushToggle()">🔔 알림 켜짐</button>`:`<button type="button" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="pushToggle()">🔕 알림 켜기</button>`}
+  return PUSH.on?`<button type="button" id="pushBtn" style="${st};color:#166534;background:#f0fdf4;border:2px solid #16a34a" onclick="pushToggle()">🔔 알림 켜짐</button>`:`<button type="button" id="pushBtn" style="${st};color:#92400e;background:#fffbeb;border:2px solid #f59e0b" onclick="pushToggle()">🔕 알림 켜기</button>`}
 const pushKey=b=>{const p="=".repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from(r,c=>c.charCodeAt(0))};
 async function pushToggle(){if(PUSH.busy||!onbMe())return;PUSH.busy=true;
   try{const reg=await navigator.serviceWorker.ready,cur=await reg.pushManager.getSubscription();
