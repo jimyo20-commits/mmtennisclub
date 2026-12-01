@@ -2919,7 +2919,7 @@ const recoRedoOkG=(u,i)=>true;   // 운영자는 투표 마감 전에도 경기 
 const recoGKey=g=>recoKey(g.A.map(m=>m.id),g.B.map(m=>m.id));
 const recoDone=(ds,g)=>(S.matches||[]).some(x=>x.bonus&&x.date===ds&&recoKey(...teams(x))===recoGKey(g));
 /* 추천매치 승리팀 배팅: 출석 포인트를 걸어요. 이긴 쪽이 진 쪽 판돈을 걸린 만큼 나눠 가져요(판돈 방식). 한쪽에만 걸렸거나 무승부면 돌려줘요. 경기 선수는 배팅 못 해요. */
-const BET_AMTS=[5,10,20,50],BET_MAX=50;
+const BET_AMTS=[5,10,20],BET_MAX=20;
 let betUi={};
 function betGroups(){const G={};Object.keys(S.bets||{}).forEach(ds=>(S.bets[ds]||[]).forEach(b=>{const k=ds+"#"+b.key,o=G[k]=G[k]||{ds,key:b.key,A:b.A,bets:[],pA:0,pB:0};o.bets.push(b);o[b.side==="A"?"pA":"pB"]+=b.amt}));
   Object.values(G).forEach(o=>{const x=(S.matches||[]).find(x=>x.bonus&&x.date===o.ds&&recoKey(...teams(x))===o.key);o.w=null;o.st="pend";
