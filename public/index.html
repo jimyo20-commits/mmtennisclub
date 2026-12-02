@@ -734,10 +734,13 @@ function anTrendLegend(n){const lg=(c,t,d)=>`<span style="display:inline-flex;al
 /* 분석 탭 맨 위 배너: 누르면 내 분석으로 이동해요(회원만) */
 function anBanner(){const m=onbMe();if(!m)return"";
  return `<div role="button" tabindex="0" aria-label="내 분석으로 이동" onclick="anGoMine()" onkeydown="if(event.key==='Enter')anGoMine()" style="cursor:pointer;margin:0 0 10px;border-radius:16px;overflow:hidden;border:2px solid #2f6b4f;background:#fdf1d6;box-shadow:0 2px 0 rgba(47,107,79,.35)"><img src="analysis-banner.jpg" alt="무명 테니스 클럽 — 내 분석 보러 가기" width="1400" height="594" style="display:block;width:100%;height:auto"><div style="padding:6px 12px;text-align:center;background:#2f6b4f;color:#fff;font-size:13px;font-weight:800">👇 눌러서 내 분석으로 이동</div></div>`}
-/* 화면만 내 분석 위치로 스크롤해요(분석 상세로 들어가지 않아요). 다른 회원을 보고 있었다면 내 분석으로 바꿔요 */
+/* 화면만 '내 카드' 위치로 스크롤해요(상세로 들어가지 않아요). 내 성별 탭으로 바꾸고, 내 카드를 잠깐 노랗게 반짝여요 */
 function anGoMine(){const m=onbMe();if(!m)return;
- if(anPid!==m.id){anGid=null;anPid=m.id;render()}
- setTimeout(()=>{const e=[...document.querySelectorAll("#view .panel")].find(x=>x.innerText.includes("님 분석 요약"))||document.querySelector(".anKA>.panel:nth-of-type(2)")||document.querySelector(".anKA>.panel");if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},anPid===m.id?0:80)}
+ const key=(S.guests||[]).some(g=>g.id===m.id)?"G":gdOf(anAll().find(x=>x.id===m.id)||{});
+ if(anGT!==key){anGT=key;render()}
+ setTimeout(()=>{const nm=(m.name||"")+" 선수 상세 분석 보기",li=[...document.querySelectorAll("#view li.anCard")].find(e=>e.getAttribute("aria-label")===nm);
+  if(li){li.scrollIntoView({behavior:"smooth",block:"center"});const bg=li.style.background;li.style.transition="background .5s";li.style.background="rgba(250,204,21,.5)";setTimeout(()=>{li.style.background=bg},2200)}
+  else{const t=document.querySelector("#view [role=tablist]");if(t)t.scrollIntoView({behavior:"smooth",block:"start"})}},anGT===key?0:80)}
 function anPick(id,jump){try{localStorage.setItem("mmAnSeen","1")}catch(e){}if(id!==anPid)anGid=null;anPid=id;if(jump)anTop=true;render();if(jump)setTimeout(()=>window.scrollTo({top:0,behavior:"smooth"}),50)}
 function anClose(){anTop=false;render();setTimeout(()=>window.scrollTo({top:0}),50)}
 const anCan=g=>isAdmin()||g.by===me||g.pid===me;
