@@ -3887,8 +3887,15 @@ try{(()=>{let sx=0,sy=0,st=0,ok=false;const v=document.getElementById("view");if
     if(Date.now()-st>700||Math.abs(dx)<80||Math.abs(dx)<Math.abs(dy)*2)return;
     if(window.getSelection&&String(getSelection()).length)return;
     const bs=[...document.querySelectorAll("#nav button")];const i=bs.findIndex(b=>b.classList.contains("on"));if(i<0)return;
-    const n=bs[i+(dx<0?1:-1)];if(!n)return;n.click();window.scrollTo(0,0);
-    setTimeout(()=>{try{const b=document.querySelector("#nav button.on");b&&b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){}},30)},{passive:true});
+    const n=bs[i+(dx<0?1:-1)];if(!n)return;const dir=dx<0?1:-1;
+    const go=()=>{n.click();window.scrollTo(0,0);
+      setTimeout(()=>{try{const b=document.querySelector("#nav button.on");b&&b.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"})}catch(e){}},30)};
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches){go();return}
+    const w=document.getElementById("view"),ox=document.documentElement.style.overflowX;document.documentElement.style.overflowX="hidden";
+    w.style.transition="transform .13s ease-in,opacity .13s ease-in";w.style.transform="translateX("+(-dir*36)+"px)";w.style.opacity="0";
+    setTimeout(()=>{w.style.transition="none";go();const v2=document.getElementById("view");v2.style.transform="translateX("+(dir*36)+"px)";v2.style.opacity="0";void v2.offsetWidth;
+      v2.style.transition="transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s ease-out";v2.style.transform="";v2.style.opacity="";
+      setTimeout(()=>{v2.style.transition="";document.documentElement.style.overflowX=ox},260)},130)},{passive:true});
   v.addEventListener("touchcancel",()=>{ok=false},{passive:true})})()}catch(e){}
 setInterval(tickTips,2000);
 </script>
