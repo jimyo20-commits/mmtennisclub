@@ -3194,13 +3194,13 @@ function drillRec(mid){
   }catch(e){return null}}
 function drillGo(k){drillSplash(k,()=>{drillK=k;drillOn=false;tab="drill";anTop=false;render()})}
 /* 드릴 스킬을 누르면 캐릭터 그림이 잠깐 떴다가 부드럽게 사라지면서 화면이 넘어가요(지금은 서브만) */
-const DRILL_IMG={Sv:"drill-serve.jpg",Bs:"drill-backhand.jpg",Fs:"drill-forehand.jpg"};let drillSplashOn=false;
+const DRILL_IMG={Sv:"drill-serve.jpg",Bs:"drill-backhand.jpg",Fs:"drill-forehand.jpg",O:"drill-smash.jpg"};const DRILL_BG={O:"#ebc891"};let drillSplashOn=false;
 function drillPickK(k,on){drillSplash(k,()=>{drillK=k;if(on)drillOn=true;render()})}
 function drillSplash(k,f){const src=DRILL_IMG[k];
  if(!src||drillSplashOn||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){f();return}
  drillSplashOn=true;let done=false,go=false;
  const o=document.createElement("div");o.setAttribute("aria-hidden","true");
- o.style.cssText="position:fixed;inset:0;z-index:99999;background:#f8d692;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease;cursor:pointer;touch-action:manipulation";
+ o.style.cssText="position:fixed;inset:0;z-index:99999;background:"+(DRILL_BG[k]||"#f8d692")+";display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease;cursor:pointer;touch-action:manipulation";
  const im=new Image();im.alt="";im.style.cssText="width:min(92vw,62vh,520px);height:auto;transform:scale(.9);transition:transform .5s cubic-bezier(.2,.8,.3,1);-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)";
  o.appendChild(im);document.body.appendChild(o);
  const fin=()=>{if(done)return;done=true;if(!go){go=true;try{f()}catch(e){}}o.style.transition="opacity 1s ease";o.style.opacity="0";setTimeout(()=>{o.remove();drillSplashOn=false},1050)};
