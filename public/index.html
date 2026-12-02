@@ -3194,7 +3194,7 @@ function drillRec(mid){
   }catch(e){return null}}
 function drillGo(k){drillSplash(k,()=>{drillK=k;drillOn=false;tab="drill";anTop=false;render()})}
 /* 드릴 스킬을 누르면 캐릭터 그림이 잠깐 떴다가 부드럽게 사라지면서 화면이 넘어가요(지금은 서브만) */
-const DRILL_IMG={Sv:"drill-serve.jpg"};let drillSplashOn=false;
+const DRILL_IMG={Sv:"drill-serve.jpg",Bs:"drill-backhand.jpg"};let drillSplashOn=false;
 function drillPickK(k,on){drillSplash(k,()=>{drillK=k;if(on)drillOn=true;render()})}
 function drillSplash(k,f){const src=DRILL_IMG[k];
  if(!src||drillSplashOn||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){f();return}
