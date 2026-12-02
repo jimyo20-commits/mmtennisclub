@@ -3200,13 +3200,13 @@ function drillSplash(k,f){const src=DRILL_IMG[k];
  if(!src||drillSplashOn||(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){f();return}
  drillSplashOn=true;let done=false,go=false;
  const o=document.createElement("div");o.setAttribute("aria-hidden","true");
- o.style.cssText="position:fixed;inset:0;z-index:99999;background:#f8d692;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .32s ease;cursor:pointer;touch-action:manipulation";
+ o.style.cssText="position:fixed;inset:0;z-index:99999;background:#f8d692;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease;cursor:pointer;touch-action:manipulation";
  const im=new Image();im.alt="";im.style.cssText="width:min(92vw,62vh,520px);height:auto;transform:scale(.9);transition:transform .5s cubic-bezier(.2,.8,.3,1);-webkit-mask-image:radial-gradient(closest-side,#000 72%,transparent 100%);mask-image:radial-gradient(closest-side,#000 72%,transparent 100%)";
  o.appendChild(im);document.body.appendChild(o);
- const fin=()=>{if(done)return;done=true;if(!go){go=true;try{f()}catch(e){}}o.style.opacity="0";setTimeout(()=>{o.remove();drillSplashOn=false},360)};
- const sw=()=>{if(done)return;o.style.opacity="1";im.style.transform="scale(1)";setTimeout(()=>{if(!done&&!go){go=true;try{f()}catch(e){}}},900);setTimeout(fin,1250)};
+ const fin=()=>{if(done)return;done=true;if(!go){go=true;try{f()}catch(e){}}o.style.opacity="0";setTimeout(()=>{o.remove();drillSplashOn=false},500)};
+ const sw=()=>{if(done)return;o.style.opacity="1";im.style.transform="scale(1)";setTimeout(()=>{if(!done&&!go){go=true;try{f()}catch(e){}}},1800);setTimeout(fin,2300)};
  o.addEventListener("click",fin);im.onerror=()=>{fin()};
- im.onload=()=>requestAnimationFrame(()=>requestAnimationFrame(sw));im.src=src;setTimeout(fin,4000)}
+ im.onload=()=>requestAnimationFrame(()=>requestAnimationFrame(sw));im.src=src;setTimeout(fin,5000)}
 try{Object.values(DRILL_IMG).forEach(u=>{const i=new Image();i.src=u})}catch(_){}
 const drillMBar=(n,T,col)=>`<div style="height:8px;border-radius:99px;background:rgba(128,128,128,.18);overflow:hidden"><div style="height:100%;width:${Math.round(Math.min(1,n/Math.max(1,T))*100)}%;background:${col||"linear-gradient(90deg,#22c55e,#16a34a)"};border-radius:99px"></div></div>`;
 /* 분석탭(내 상세)에 넣는 추천 카드 */
