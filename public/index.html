@@ -3090,8 +3090,12 @@ function recoRedoT(i,sd){const side=sd?"B":"A";if(!isAdmin())return;if(recoOkD((
   if(!S.recoRedoG)S.recoRedoG={};(S.recoRedoG[ds]=S.recoRedoG[ds]||{})[i]=RECO_EPOCH*100+Math.min(99,n);save();render()}
 const recoGBtn=(u,i,g)=>{if(!isAdmin()||recoTest.on||recoDone(u.ds,g)||recoOkD(u.ds))return"";
   const n=recoRedoCnt(u.ds,i);return `<button class="btn ghost" style="width:100%;margin-top:8px;font-size:13px" onclick="recoRedoG(${i})">🔄 ${i+1}게임 다시 짜기 (운영자 · 횟수 제한 없음${n?" · "+n+"번 다시 짬":""})</button><div style="display:flex;gap:6px;margin-top:6px"><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},0)">${g.A.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},1)">${g.B.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button></div>`};
+/* 월례대회: 짝수 달 둘째 주 토요일 저녁 7시 시작 — 그 시각부터 하루 끝까지 오늘의 추천매치를 숨겨요 */
+function meetDayOf(y,m){const f=new Date(y,m,1).getDay();return 1+(6-f+7)%7+7}
+function isMeetNow(t){t=t||new Date();const m=t.getMonth();return m%2===1&&t.getDay()===6&&t.getDate()===meetDayOf(t.getFullYear(),m)&&t.getHours()>=19}
 function recoPanel(){return recoPanel0()+liveSection()}
 function recoPanel0(){
+  try{if(isMeetNow()&&!(recoTest.on&&isAdmin()))return""}catch(e){}
   const c=(recoTest.on&&isAdmin())?recoCalc0(true):recoCalc();if(!c)return"";const {u,ps,games,rate,shown}=c;
   const when=`${u.d.getMonth()+1}/${u.d.getDate()} (${DAYS[u.d.getDay()]}) ${fmtT(u.s.start)}`;
   if(c.pending){const od=deadline(u.ds),ot=`${od.getMonth()+1}/${od.getDate()} (${DAYS[od.getDay()]}) ${fmtT(String(od.getHours()).padStart(2,"0")+":"+String(od.getMinutes()).padStart(2,"0"))}`;
