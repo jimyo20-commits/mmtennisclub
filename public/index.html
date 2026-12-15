@@ -225,6 +225,7 @@ if(!S.teamAwards)S.teamAwards=[];
 S.schedule=S.schedule.map(s=>s.day===6&&s.start==="08:00"?{...s,start:"20:00",end:"23:00"}:s);
 if(!S.invites)S.invites={};
 if(!S.purchases)S.purchases=[];
+if(!S.goals||Array.isArray(S.goals))S.goals={};   /* 상점 목표 상품: {회원id:[상품id,…]} */
 if(!S.analysis)S.analysis=[];
 if(!S.expAnalysis)S.expAnalysis=[];   /* 고수 경기(클럽 기록과 따로 보관: 순위·1위·리포트에는 들어가지 않아요) */
 if(!S.tips)S.tips={};
@@ -3162,7 +3163,7 @@ function streakInfo(m){const held=Object.keys(S.attend).filter(ds=>sessOn(ds).le
 const attGross=m=>attCnt(m)*POINT_ATT+streakInfo(m).bonus;
 const attPts=m=>attGross(m)-inviteCnt(m)*INVITE_COST-spentPts(m);
 /* 상점 상품: tier 소/중/대/혜택, soon:true 는 준비 중(구매 불가). id는 구매 내역에 저장되니 바꾸지 마세요 */
-const TIERS=[{k:"소",c:"#2e8b57",bg:"rgba(46,139,87,.12)",d:"부담 없이 · 500P"},{k:"중",c:"#2563eb",bg:"rgba(37,99,235,.10)",d:"꾸준히 나오면 · 약 1,400~2,000P"},{k:"대",c:"#9333ea",bg:"rgba(147,51,234,.10)",d:"개근에 도전 · 약 3,300P 이상"},{k:"혜택",c:"#d97706",bg:"rgba(217,119,6,.12)",d:"클럽 특별 혜택"}];
+const TIERS=[{k:"소",n:"가벼운 교환",e:"🛍",c:"#2e8b57",bg:"rgba(46,139,87,.12)",d:"부담 없이 · 500P"},{k:"중",n:"알찬 교환",e:"🛍",c:"#2563eb",bg:"rgba(37,99,235,.10)",d:"꾸준히 나오면 · 약 1,400~2,000P"},{k:"대",n:"큰 교환",e:"🛍",c:"#9333ea",bg:"rgba(147,51,234,.10)",d:"개근에 도전 · 약 3,300P 이상"},{k:"혜택",n:"특별 교환",e:"✨",c:"#d97706",bg:"rgba(217,119,6,.12)",d:"클럽 특별 혜택"}];
 const PRODUCTS=[
  {id:"grip3",tier:"소",e:"🧤",name:"키모니 테니스그립 3p",cost:500,d:"오버그립 3개들이"},
  {id:"ball1",tier:"소",e:"🎾",name:"테니스공 1캔",cost:500,d:"시합용 공 1캔"},
@@ -3356,7 +3357,7 @@ function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=
  document.addEventListener("click",coachHit,true);document.addEventListener("focusin",coachHit,true);
  coachRaf=requestAnimationFrame(tick)}
 const ptsHelp=()=>{const P=(t,big)=>`<span style="display:inline-block;background:#fef3c7;color:#b45309;border-radius:8px;padding:0 7px;margin:0 1px;font-weight:900;font-size:${big?18:16}px;line-height:1.5">${t}</span>`;
- return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회 연속 출석부터 매회 추가 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}${isAdmin()?`, 상점 ${TIERS.slice(0,3).map(t=>{const L=PRODUCTS.filter(p=>p.tier===t.k).map(p=>p.cost);return t.k+" "+P(Math.min(...L).toLocaleString()+"P~")}).join(" · ")}`:""}</div>`};
+ return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회 연속 출석부터 매회 추가 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}${isAdmin()?`, 상점 ${TIERS.slice(0,3).map(t=>{const L=PRODUCTS.filter(p=>p.tier===t.k).map(p=>p.cost);return t.n+" "+P(Math.min(...L).toLocaleString()+"P~")}).join(" · ")}`:""}</div>`};
 let coachSeq=null;
 function coachTour(list,k){coachSeq={list,k,i:0,n:0,tot:list.filter(x=>{try{return x.f()}catch(e){return 0}}).length};coachSeqGo()}
 function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.f()}catch(e){return false}};while(q.i<q.list.length&&!ok(q.list[q.i]))q.i++;
@@ -3675,17 +3676,22 @@ function importBk(){const t=$("#bkt"),v=(t.value||"").trim();let o;try{o=JSON.pa
 function monthlyPanel(){if(isGuest())return"";return `<div class="panel"><h2>🍻 월례회</h2><div style="text-align:center;padding:14px 8px 10px"><div style="font-size:34px;line-height:1">📅</div><div style="font-weight:800;margin-top:8px">월례회 안내를 준비하고 있어요</div><div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7">날짜와 장소, 참석 방법은 정해지는 대로 여기에 알려 드릴게요 😊</div></div></div>`}
 function bkPanel(){const l=bkList();
   return `<div class="panel"><h2>백업 / 복원 (운영자)</h2><p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">이 기기에 저장된 데이터를 백업합니다. 매주 월요일에 자동 백업됩니다. (서버가 운영자 접속과 상관없이 백업하고, 이 기기에는 월요일 이후 처음 열 때 백업됩니다.) (최근 5개 보관)</p><button class="btn" onclick="makeBackup(false)">지금 백업</button>${l.length?`<ul class="list" style="margin-top:8px">${l.map((b,i)=>`<li style="padding:8px 0"><div class="grow">${b.auto?"자동 백업":"수동 백업"}<small>${bkDate(b.ts)}</small></div><button class="btn ghost" style="flex:none" onclick="restoreBackup(${i})">복원</button><button class="btn ghost" style="flex:none" onclick="delBackup(${i})">삭제</button></li>`).join("")}</ul>`:`<p class="empty">저장된 백업이 없습니다.</p>`}<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><b style="font-size:13px">다른 기기로 옮기기</b><p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">"내보내기"를 누르면 아래 칸에 백업 글이 생깁니다. 복사해서 다른 기기의 같은 칸에 붙여넣고 "가져오기"를 누르세요.</p><textarea id="bkt" rows="3" style="width:100%" placeholder="백업 글"></textarea><div class="row" style="margin-top:8px"><button class="btn off" onclick="exportBk()">내보내기</button><button class="btn off" onclick="importBk()">가져오기</button></div></div></div>`}
+const goalsOf=id=>{const a=(S.goals||{})[id];return Array.isArray(a)?a.filter(g=>PRODUCTS.some(p=>p.id===g)):[]};
+function toggleGoal(pid){if(!isAdmin())return;if(!S.goals||Array.isArray(S.goals))S.goals={};const a=goalsOf(me);const i=a.indexOf(pid);if(i>=0)a.splice(i,1);else a.push(pid);S.goals[me]=a;save();render()}
 function shopPanel(){
   if(!isAdmin())return"";   /* 상점 정비 전: 앱운영자에게만 보임 (정비가 끝나면 이 줄만 지우면 전체 공개) */
   const m=S.members.find(x=>x.id===me);if(!m)return"";
-  const pts=ptsOf(m);const mine=[...S.purchases].filter(x=>x.by===me).reverse();
-  const row=p=>{const ok=pts>=p.cost&&!p.soon;const st=p.soon?`<b style="color:var(--muted)">준비 중</b>`:pts>=p.cost?`<b style="color:var(--court)">구매 가능 (${pts-p.cost}P 남음)</b>`:`<b style="color:var(--bad)">${p.cost-pts}P 더 필요</b>`;
-    return `<li style="padding:12px 0;flex-wrap:wrap;gap:10px;align-items:center"><span style="font-size:26px;width:34px;text-align:center;flex:none">${p.e||"🎁"}</span><div class="grow"><b>${esc(p.name)}</b><small>${esc(p.d||"")}</small><small>${p.cost.toLocaleString()}P · ${st}</small></div><button class="btn" ${ok?"":"disabled"} onclick="buy('${p.id}')">${p.soon?"준비 중":"구매"}</button></li>`};
-  const sec=t=>{const L=PRODUCTS.filter(p=>p.tier===t.k);if(!L.length)return"";return `<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:${t.bg};border-left:4px solid ${t.c}"><span style="font-weight:900;color:${t.c};font-size:15px">${t.k==="혜택"?"✨ 혜택":t.k+" 단계"}</span><span style="font-size:12px;color:var(--muted)">${t.d}</span></div><ul class="list">${L.map(row).join("")}</ul></div>`};
-  const nxt=PRODUCTS.filter(p=>!p.soon&&p.cost>pts).sort((a,b)=>a.cost-b.cost)[0];
-  const hint=nxt?`<div style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">다음 목표: <b style="color:var(--ink)">${esc(nxt.name)}</b> · ${nxt.cost-pts}P 남았어요</div>`:"";
+  const pts=ptsOf(m);const mine=[...S.purchases].filter(x=>x.by===me).reverse();const goals=goalsOf(me);
+  const row=p=>{const ok=pts>=p.cost&&!p.soon;const g=goals.includes(p.id);const st=p.soon?`<b style="color:var(--muted)">준비 중</b>`:pts>=p.cost?`<b style="color:var(--court)">구매 가능 (${(pts-p.cost).toLocaleString()}P 남음)</b>`:`<b style="color:var(--bad)">${(p.cost-pts).toLocaleString()}P 더 필요</b>`;
+    return `<li style="padding:12px 0;flex-wrap:nowrap;gap:8px;align-items:center"><button onclick="toggleGoal('${p.id}')" aria-pressed="${g}" aria-label="${esc(p.name)} 목표로 ${g?"해제":"담기"}" style="flex:none;border:0;background:none;font-size:24px;line-height:1;padding:4px;cursor:pointer;color:${g?"#f59e0b":"#c9c3a8"}">${g?"★":"☆"}</button><span style="font-size:26px;width:32px;text-align:center;flex:none">${p.e||"🎁"}</span><div class="grow" style="min-width:0"><b>${esc(p.name)}</b><small>${esc(p.d||"")}</small><small>${p.cost.toLocaleString()}P · ${st}</small></div><button class="btn" style="flex:none" ${ok?"":"disabled"} onclick="buy('${p.id}')">${p.soon?"준비 중":"구매"}</button></li>`};
+  const sec=t=>{const L=PRODUCTS.filter(p=>p.tier===t.k);if(!L.length)return"";return `<div style="margin-top:14px"><div style="display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:${t.bg};border-left:4px solid ${t.c};flex-wrap:wrap"><span style="font-weight:900;color:${t.c};font-size:15px">${t.e} ${t.n}</span><span style="font-size:12px;color:var(--muted)">${t.d}</span></div><ul class="list">${L.map(row).join("")}</ul></div>`};
+  let hint;
+  if(goals.length){const L=goals.map(id=>PRODUCTS.find(p=>p.id===id)).filter(Boolean);const tot=L.reduce((t,p)=>t+p.cost,0);const need=Math.max(0,tot-pts);
+    hint=`<div style="margin:10px 0 0;padding:10px 12px;border-radius:12px;background:#fff7d6;border:1px solid #f3dc7a"><div style="font-weight:900;font-size:14px">⭐ 내 목표 ${L.length}개 · 합계 ${tot.toLocaleString()}P</div><div style="font-size:13px;margin-top:2px">${need?`모자란 포인트 <b style="color:var(--bad)">${need.toLocaleString()}P</b>`:`<b style="color:var(--court)">지금 포인트로 모두 살 수 있어요!</b>`} <span style="color:var(--muted)">(내 포인트 ${pts.toLocaleString()}P)</span></div><ul style="list-style:none;margin:6px 0 0;padding:0;font-size:12.5px;line-height:1.7">${L.map(p=>`<li style="display:flex;justify-content:space-between;gap:8px"><span>${p.e||""} ${esc(p.name)}</span><span style="flex:none;color:${pts>=p.cost?"var(--court)":"var(--bad)"}">${pts>=p.cost?"살 수 있어요":(p.cost-pts).toLocaleString()+"P 모자라요"}</span></li>`).join("")}</ul></div>`}
+  else{const nxt=PRODUCTS.filter(p=>!p.soon&&p.cost>pts).sort((a,b)=>a.cost-b.cost)[0];
+    hint=`<div style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">☆를 눌러 갖고 싶은 상품을 목표로 담아 보세요. 모자란 포인트를 알려 드려요.${nxt?` · 가장 가까운 상품: <b style="color:var(--ink)">${esc(nxt.name)}</b> (${(nxt.cost-pts).toLocaleString()}P 남음)`:""}</div>`}
   const hist=mine.length?`<h2 style="margin:16px 0 4px;font-size:15px">내 구매 내역</h2><ul class="list">${mine.map(x=>`<li><div class="grow">${esc(x.name)}<small>${x.date} · ${x.cost}P 사용</small></div><button class="btn ghost" onclick="copyPurchase('${x.id}')">카톡에 보낼 내용 복사</button></li>`).join("")}</ul>`:"";
-  return `<div class="panel"><h2>🛍 포인트 상점</h2><div style="display:flex;justify-content:space-between;align-items:baseline;margin:-6px 0 4px;font-size:13px;color:var(--muted)"><span>단계별로 골라 보세요</span><span>내 포인트 <b style="color:var(--ink)">${pts.toLocaleString()}P</b></span></div>${hint}${TIERS.map(sec).join("")}${hist}</div>`}
+  return `<div class="panel"><h2>🛍 포인트 상점</h2><div style="display:flex;justify-content:space-between;align-items:baseline;margin:-6px 0 4px;font-size:13px;color:var(--muted)"><span>갖고 싶은 걸 골라 보세요</span><span>내 포인트 <b style="color:var(--ink)">${pts.toLocaleString()}P</b></span></div>${hint}${TIERS.map(sec).join("")}${hist}</div>`}
 let buyPid=null;
 function buy(pid){if(!isAdmin())return;const p=PRODUCTS.find(x=>x.id===pid);const m=S.members.find(x=>x.id===me);if(!p||!m)return;
   if(ptsOf(m)<p.cost){alert("포인트가 부족합니다. (필요 "+p.cost+"P, 보유 "+ptsOf(m)+"P)");return}
@@ -3693,7 +3699,7 @@ function buy(pid){if(!isAdmin())return;const p=PRODUCTS.find(x=>x.id===pid);cons
 function cancelBuy(){buyPid=null;render()}
 function confirmBuy(){const p=PRODUCTS.find(x=>x.id===buyPid);const m=S.members.find(x=>x.id===me);buyPid=null;if(!p||!m){render();return}
   if(ptsOf(m)<p.cost){render();alert("포인트가 부족합니다. (필요 "+p.cost+"P, 보유 "+ptsOf(m)+"P)");return}
-  S.purchases.push({id:uid(),by:me,pid:p.id,name:p.name,cost:p.cost,date:today()});save();render();
+  S.purchases.push({id:uid(),by:me,pid:p.id,name:p.name,cost:p.cost,date:today()});if(S.goals&&Array.isArray(S.goals[me]))S.goals[me]=S.goals[me].filter(g=>g!==p.id);save();render();
   alert("구매했습니다. 내 구매 내역에서 '카톡에 보낼 내용 복사'를 눌러 운영자에게 전달해 주세요.")}
 function buyView(){const p=PRODUCTS.find(x=>x.id===buyPid);const m=S.members.find(x=>x.id===me);if(!p||!m)return"";const pts=ptsOf(m);
   return `<div class="modal tipc" onclick="if(event.target===this)cancelBuy()"><div class="sheet"><h2 style="margin:0 0 10px">구매 확인</h2><p style="margin:0 0 4px;font-size:15px"><b>${esc(p.name)}</b>을(를) <b>${p.cost}P</b>로 구매할까요?</p><p style="margin:0;font-size:13px;color:var(--muted)">내 포인트 ${pts}P → 구매 후 <b style="color:var(--ink)">${pts-p.cost}P</b>가 남습니다.</p><div class="row" style="margin-top:16px;gap:8px"><button class="btn" style="flex:1" onclick="confirmBuy()">확인</button><button class="btn off" style="flex:1" onclick="cancelBuy()">취소</button></div></div></div>`}
