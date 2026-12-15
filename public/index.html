@@ -3162,7 +3162,7 @@ function streakInfo(m){const held=Object.keys(S.attend).filter(ds=>sessOn(ds).le
 const attGross=m=>attCnt(m)*POINT_ATT+streakInfo(m).bonus;
 const attPts=m=>attGross(m)-inviteCnt(m)*INVITE_COST-spentPts(m);
 /* 상점 상품: tier 소/중/대/혜택, soon:true 는 준비 중(구매 불가). id는 구매 내역에 저장되니 바꾸지 마세요 */
-const TIERS=[{k:"소",c:"#2e8b57",bg:"rgba(46,139,87,.12)",d:"부담 없이 · 500P"},{k:"중",c:"#2563eb",bg:"rgba(37,99,235,.10)",d:"꾸준히 나오면 · 약 1,500~1,800P"},{k:"대",c:"#9333ea",bg:"rgba(147,51,234,.10)",d:"개근에 도전 · 약 3,300P 이상"},{k:"혜택",c:"#d97706",bg:"rgba(217,119,6,.12)",d:"클럽 특별 혜택"}];
+const TIERS=[{k:"소",c:"#2e8b57",bg:"rgba(46,139,87,.12)",d:"부담 없이 · 500P"},{k:"중",c:"#2563eb",bg:"rgba(37,99,235,.10)",d:"꾸준히 나오면 · 약 1,000~1,800P"},{k:"대",c:"#9333ea",bg:"rgba(147,51,234,.10)",d:"개근에 도전 · 약 3,300P 이상"},{k:"혜택",c:"#d97706",bg:"rgba(217,119,6,.12)",d:"클럽 특별 혜택"}];
 const PRODUCTS=[
  {id:"grip3",tier:"소",e:"🧤",name:"키모니 테니스그립 3p",cost:500,d:"오버그립 3개들이"},
  {id:"ball1",tier:"소",e:"🎾",name:"테니스공 1캔",cost:500,d:"시합용 공 1캔"},
@@ -3172,9 +3172,10 @@ const PRODUCTS=[
  {id:"sock1",tier:"소",e:"🧦",name:"테니스 양말",cost:500,d:"스포츠 양말 한 켤레"},
  {id:"string",tier:"중",e:"🧵",name:"스트링(투어바이트) 교체권",cost:1800,d:"투어바이트 스트링 + 교체 공임 포함"},
  {id:"ball3",tier:"중",e:"🥎",name:"테니스공 3캔 세트",cost:1400,d:"시합용 공 3캔"},
+ {id:"towel",tier:"중",e:"🧊",name:"쿨링 타월",cost:1000,d:"땀을 닦고 시원하게 식혀 줘요"},
+ {id:"tumbler",tier:"중",e:"🥤",name:"텀블러",cost:1500,d:"모임 때 물 챙기기 좋아요"},
  {id:"jersey",tier:"대",e:"👕",name:"무명회 로고 티셔츠",cost:3500,d:"클럽 단체복 · 제작 후 열려요",soon:true},
  {id:"string2",tier:"대",e:"🏅",name:"프리미엄 스트링(알루파워) 교체권",cost:3300,d:"알루파워 스트링 + 교체 공임 포함 · 1회"},
- {id:"bag",tier:"대",e:"🎒",name:"라켓 가방",cost:9000,d:"라켓 가방 · 모델은 운영자가 안내"},
  {id:"pfirst",tier:"혜택",e:"🤝",name:"월례대회 파트너 우선 선택권",cost:400,d:"월례대회 파트너를 먼저 골라요"},
  {id:"court",tier:"혜택",e:"📅",name:"코트 예약 우선권",cost:500,d:"원하는 시간 코트를 먼저 잡아요"}];
 const spentPts=m=>S.purchases.filter(x=>x.by===m.id).reduce((t,x)=>t+x.cost,0);
