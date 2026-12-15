@@ -3176,9 +3176,7 @@ const PRODUCTS=[
  {id:"towel",tier:"중",e:"🧊",name:"쿨링 타월",cost:1500,d:"땀을 닦고 시원하게 식혀 줘요"},
  {id:"tumbler",tier:"중",e:"🥤",name:"텀블러",cost:2000,d:"모임 때 물 챙기기 좋아요"},
  {id:"jersey",tier:"대",e:"👕",name:"무명회 로고 티셔츠",cost:3500,d:"클럽 단체복 · 제작 후 열려요",soon:true},
- {id:"string2",tier:"대",e:"🏅",name:"프리미엄 스트링(알루파워) 교체권",cost:3300,d:"알루파워 스트링 + 교체 공임 포함 · 1회"},
- {id:"pfirst",tier:"혜택",e:"🤝",name:"월례대회 파트너 우선 선택권",cost:400,d:"월례대회 파트너를 먼저 골라요"},
- {id:"court",tier:"혜택",e:"📅",name:"코트 예약 우선권",cost:500,d:"원하는 시간 코트를 먼저 잡아요"}];
+ {id:"string2",tier:"대",e:"🏅",name:"프리미엄 스트링(알루파워) 교체권",cost:3300,d:"알루파워 스트링 + 교체 공임 포함 · 1회"},];
 const spentPts=m=>S.purchases.filter(x=>x.by===m.id).reduce((t,x)=>t+x.cost,0);
 const ptsOf=m=>voteCnt(m)*POINT+attPts(m)+betNet(m)-betPend(m); const ptsGross=m=>voteCnt(m)*POINT+attGross(m);
 const isRejoin=m=>m.rejoin===undefined?m.name==="이응택":!!m.rejoin;   /* 재가입 회원은 신입회원 환영에서 제외 (이응택 기본 적용, 운영자가 회원관리에서 체크 변경 가능) */
