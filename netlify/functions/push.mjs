@@ -4,6 +4,7 @@
 //  POST /api/push {a:"sub",mid,sub}      이 기기의 알림 켜기
 //  POST /api/push {a:"unsub",mid,endpoint} 이 기기의 알림 끄기
 //  POST /api/push {a:"live",ds,id} 현장 즉석 게임 알림
+//  POST /api/push {a:"video",ids} 경기 영상 등록 알림 (선수별로 묶어서 한 번, 같은 영상은 한 번만)
 //  POST /api/push {a:"reco",ds}    추천매치 확정 알림 (문구는 서버가 정하고, 확정된 데이터가 있을 때 한 번만 보냄)
 // 푸시 신호만 보내고(내용 없음) 기기가 문구를 이 API에서 가져가는 방식이라 암호화 라이브러리가 필요 없어요.
 import { getStore } from "@netlify/blobs";
@@ -108,6 +109,39 @@ export async function handle(req, store, fetcher = fetch) {
       return o;
     });
     return json({ ok: true });
+  }
+  if (b.a === "video") {
+    const ids = Array.isArray(b.ids) ? b.ids.filter((x) => typeof x === "string").slice(0, 30) : [];
+    const ms = (Array.isArray(st.matches) ? st.matches : []).filter((g) => g && ids.includes(g.id) && typeof g.video === "string" && g.video);
+    const tm = (g) => [g.t1 || [g.p1], g.t2 || [g.p2]].map((a) => a.filter(Boolean));
+    if (!ms.length) return json({ ok: false, error: "not found" });
+    const fresh = [];
+    for (const g of ms) {
+      const tag = "push/sent/video-" + g.id + "-" + createHash("sha256").update(g.video).digest("hex").slice(0, 12);
+      const first = await store.setJSON(tag, { t: Date.now() }, { onlyIfNew: true });
+      if (!(first && first.modified === false)) fresh.push(g);
+    }
+    if (!fresh.length) return json({ ok: true, sent: 0, dup: true });
+    const per = {};
+    for (const g of fresh) for (const mid of tm(g).flat()) per[mid] = (per[mid] || 0) + 1;
+    const keys = await getKeys(store);
+    const subs = (await store.get("push/subs", { type: "json" })) || {};
+    let sent = 0;
+    const dead = [];
+    for (const mid of Object.keys(per)) {
+      const m = members.find((x) => x && x.id === mid);
+      if (!m || !subs[mid]) continue;
+      const n = per[mid];
+      const msg = { title: "🎬 경기 영상이 올라왔어요!", body: `${m.name}님이 뛴 경기 영상이 ${n > 1 ? n + "개 " : ""}올라왔어요. 앱의 '개인' 탭이나 홈에서 확인해 보세요`, t: Date.now() };
+      for (const sub of subs[mid]) {
+        await store.setJSON("push/inbox/" + epHash(sub.endpoint), msg);
+        const code = await sendTickle(keys, sub, subject, fetcher);
+        if (code >= 200 && code < 300) sent++;
+        else if (code === 404 || code === 410) dead.push(sub.endpoint);
+      }
+    }
+    if (dead.length) await updateSubs(store, (o) => { Object.keys(o).forEach((k) => { o[k] = o[k].filter((x) => !dead.includes(x.endpoint)); if (!o[k].length) delete o[k]; }); return o; });
+    return json({ ok: true, sent });
   }
   if (b.a === "reco" || b.a === "live") {
     const ds = String(b.ds || "");
