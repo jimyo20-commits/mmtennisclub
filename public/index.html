@@ -2603,11 +2603,17 @@ function ytNorm(u){u=String(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.tes
   if(h==="youtu.be")return x.pathname.length>1?x.href:"";
   if(h==="youtube.com")return(x.searchParams.get("v")||/^\/(shorts|live|embed)\/[\w-]+/.test(x.pathname))?x.href:"";
   return""}catch(e){return""}}
+/* 입력창: 브라우저 prompt()는 미리보기·일부 앱 화면에서 막혀서, 앱 안에서 직접 그린 입력창을 써요 */
+function askText(title,hint,def,fn){const old=document.getElementById("askBox");if(old)old.remove();const d=document.createElement("div");d.id="askBox";d.setAttribute("role","dialog");d.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px";
+  d.innerHTML=`<div style="background:var(--surface,#fff);color:var(--fg,#111);border-radius:14px;padding:18px 16px 14px;max-width:360px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.35)"><div id="askT" style="font-size:15px;font-weight:800;line-height:1.5;margin-bottom:6px;word-break:keep-all"></div><div id="askH" style="font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.5"></div><input id="askIn" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://youtu.be/..." style="width:100%;box-sizing:border-box;padding:10px"><div id="askE" style="min-height:18px;margin:6px 0 4px;font-size:12.5px;color:var(--bad)"></div><div style="display:flex;gap:8px"><button class="btn ghost" id="askNo" style="flex:1;padding:10px">취소</button><button class="btn" id="askOk" style="flex:1;padding:10px">저장</button></div></div>`;
+  document.body.appendChild(d);document.getElementById("askT").textContent=title;document.getElementById("askH").textContent=hint;const inp=document.getElementById("askIn");inp.value=def||"";
+  const close=()=>d.remove();const ok=()=>{const r=fn(inp.value);if(r===true)close();else document.getElementById("askE").textContent=r||""};
+  document.getElementById("askNo").onclick=close;d.onclick=e=>{if(e.target===d)close()};document.getElementById("askOk").onclick=ok;inp.onkeydown=e=>{if(e.key==="Enter")ok()};setTimeout(()=>{try{inp.focus();inp.select()}catch(e){}},50)}
 function setVideo(id){if(!isAdmin())return;const g=S.matches.find(x=>x.id===id);if(!g)return;
-  const v=prompt("이 경기 영상의 유튜브 링크를 붙여 넣으세요.\n(지우려면 비워 두고 확인)",g.video||"");if(v===null)return;
-  if(!v.trim()){delete g.video;save();render();return}
-  const n=ytNorm(v);if(!n){alert("유튜브 링크가 아니에요. youtube.com 또는 youtu.be 주소를 넣어 주세요.");return}
-  g.video=n;save();render()}
+  askText("경기 영상 링크","유튜브 링크를 붙여 넣으세요. 지우려면 칸을 비우고 저장을 누르세요.",g.video||"",v=>{
+    if(!String(v).trim()){delete g.video;save();render();return true}
+    const n=ytNorm(v);if(!n)return"유튜브 링크가 아니에요. youtube.com 또는 youtu.be 주소를 넣어 주세요.";
+    g.video=n;save();render();return true})}
 const vidTag=g=>g.video&&!isGuest()&&me?` <a class="tag" href="${esc(g.video)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:10px;font-weight:800;vertical-align:middle;background:#fee2e2;color:#b91c1c;text-decoration:none">▶ 영상</a>`:"";
 function addMatch(){const g0=ed();if(g0?!canEditMatch(g0):!canAddMatch()){alert("경기 시작부터 종료 1시간 후까지만 입력할 수 있습니다. (그 외 시간에는 운영자만 가능)");editMatchId=null;render();return}
   /* 시간 종료 경기는 양쪽 점수 합이 4게임 이하이면 노게임: 기록을 남기지 않습니다 */
