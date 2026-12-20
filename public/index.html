@@ -2490,6 +2490,7 @@ matches(){
   const ms=[...S.matches].reverse().filter(g=>!isGuest()||teams(g).flat().includes(me));
   const sNow=sessOn(iso(new Date())).map(s=>`${fmtT(s.start)} ~ ${fmtT(s.end)}`).join(", ")||"오늘은 경기가 없습니다";
   const formPanel=(canAddMatch()&&(!ed()||canEditMatch(ed())))?`<div class="panel" id="mform"><h2>${ed()?"경기 결과 수정":"복식 경기 결과 입력"}</h2><p style="margin:-6px 0 8px;font-size:12px;color:#16a34a;font-weight:700">오늘의 추천매치와 같은 조합이면 저장할 때 자동으로 승점 ×2가 적용돼요</p>${isAdmin()?"":`<p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">경기 종료 1시간 후까지 입력·수정할 수 있어요 (본인이 입력한 결과만 수정 가능)</p>`}<div class="row">
+    ${isAdmin()?`<label style="flex-basis:100%">📅 경기 날짜 <small style="color:var(--muted)">(운영자만 · 지난 경기 추가 입력)</small><input id="md" type="date" max="${today()}" value="${ed()?ed().date||today():today()}"></label>`:""}
     <label>A팀 선수 1${matchSel("p1",eo(0,0))}</label><label>A팀 선수 2${matchSel("p1b",eo(0,1))}</label>
     <label style="max-width:90px">A팀 점수<input id="s1" type="number" min="0" value="${ed()?ed().s1:0}"></label>
     <label style="max-width:90px">B팀 점수<input id="s2" type="number" min="0" value="${ed()?ed().s2:0}"></label>
@@ -2640,12 +2641,12 @@ function addMatch(){const g0=ed();if(g0?!canEditMatch(g0):!canAddMatch()){alert(
   const t1=[resolve("p1"),resolve("p1b")],t2=[resolve("p2"),resolve("p2b")],s1=+$("#s1").value,s2=+$("#s2").value,part=!!($("#pt")&&$("#pt").checked),mon=!!($("#mo")&&$("#mo").checked);
   if([...t1,...t2].some(x=>!x)||new Set([...t1,...t2]).size!==4){alert("복식 경기는 서로 다른 선수 4명을 선택해야 합니다.");return}
   
-  const g=ed();const dt=g?g.date:today();const kk=recoKey(t1,t2);
+  const g=ed();const pd=isAdmin()&&$("#md")&&/^\d{4}-\d\d-\d\d$/.test($("#md").value)&&$("#md").value<=today()?$("#md").value:null;const dt=pd||(g?g.date:today());const kk=recoKey(t1,t2);
   const c=mon?null:recoCalc();let bonus=false;
   if(c&&c.games&&c.u.ds===dt&&!S.matches.some(x=>(!g||x.id!==g.id)&&x.bonus&&x.date===dt&&recoKey(...teams(x))===kk)){bonus=c.games.some(gm=>recoKey(gm.A.map(m=>m.id),gm.B.map(m=>m.id))===kk);
     if(bonus){if(!S.recoFix)S.recoFix={};if(!S.recoFix[dt])S.recoFix[dt]=c.games.map(gm=>({A:gm.A.map(m=>m.id),B:gm.B.map(m=>m.id),diff:gm.diff}))}}
   if(!mon&&!bonus&&(((S.liveG||{})[dt])||[]).some(x=>recoKey(x.A,x.B)===kk)&&!S.matches.some(x=>(!g||x.id!==g.id)&&x.bonus&&x.date===dt&&recoKey(...teams(x))===kk))bonus=true;   // 현장 즉석 게임도 추천매치처럼 2배
-  if(g){Object.assign(g,{t1,t2,s1,s2});if(part)g.partial=true;else delete g.partial;if(bonus)g.bonus=true;else delete g.bonus;if(mon)g.monthly=true;else delete g.monthly;delete g.p1;delete g.p2;editMatchId=null}else{const nm={id:uid(),date:today(),by:me,t1,t2,s1,s2};if(part)nm.partial=true;if(bonus)nm.bonus=true;if(mon)nm.monthly=true;S.matches.push(nm)}save();render()}
+  if(g){Object.assign(g,{t1,t2,s1,s2});if(pd)g.date=pd;if(part)g.partial=true;else delete g.partial;if(bonus)g.bonus=true;else delete g.bonus;if(mon)g.monthly=true;else delete g.monthly;delete g.p1;delete g.p2;editMatchId=null}else{const nm={id:uid(),date:dt,by:me,t1,t2,s1,s2};if(part)nm.partial=true;if(bonus)nm.bonus=true;if(mon)nm.monthly=true;S.matches.push(nm)}save();render()}
 /* 남이 입력한 경기 결과는 직접 고치지 못하고 "수정요청"만 남긴다: 점수 아래에 "4:6 수정요청 · 이름"으로 표시, 입력자(또는 운영자)가 반영·무시를 고른다 */
 let reqId=null;
 const reqCan=g=>isAdmin()||(!!g&&g.by===me);
