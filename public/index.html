@@ -2676,6 +2676,13 @@ function delMatchView(){const g=S.matches.find(x=>x.id===delMatchId);if(!g){delM
   return `<div class="modal tipc" onclick="if(event.target===this)cancelDelMatch()"><div class="sheet"><h2 style="margin:0 0 10px">경기 결과 삭제 확인</h2><p style="margin:0 0 4px;font-size:15px"><b>${nm(A)} vs ${nm(B)}</b><br>${g.s1} : ${g.s2}${g.bonus?" · 추천 ×2":""}</p><p style="margin:6px 0 0;font-size:13px;color:var(--muted)">이 경기를 삭제할까요? 삭제하면 랭킹과 승점에서도 빠집니다.</p><div class="row" style="margin-top:16px;gap:8px"><button class="btn del" style="flex:1" onclick="delMatch('${g.id}')">확인</button><button class="btn off" style="flex:1" onclick="cancelDelMatch()">취소</button></div></div></div>`}
 function togglePaid(id){const m=S.members.find(x=>x.id===id);m.paid[ym()]=!m.paid[ym()];save();render()}
 
+/* 헤더 프로필 띠: 사진·이름·순위·전적·포인트 → 누르면 개인(마이) 탭, 로그아웃은 그대로 헤더에 */
+function meStrip(u){const lo=`<button class="btn ghost" style="color:#cfe3d8;border-color:#3d6a58;flex:none" onclick="logout()">로그아웃</button>`;
+  if(isGuest())return `<span>${esc(u.name)}님 (게스트)</span>${lo}`;
+  const st=stats(),s=st[u.id]||{w:0,l:0,d:0},played=x=>x.status!=="휴회원"&&st[x.id].w+st[x.id].l+st[x.id].d>0;
+  const rank=played(u)?1+S.members.filter(x=>played(x)&&rkBetter(st[x.id],s)).length:"-";
+  const dot=vidNewFor(me,vidWchKey).length?'<span style="position:absolute;top:-1px;right:-1px;width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid var(--court)"></span>':"";
+  return `<div role="button" onclick="showVote=false;tab='mine';render()" style="flex:1;min-width:0;display:flex;align-items:center;gap:9px;cursor:pointer"><span style="position:relative;flex:none;display:inline-flex">${av(u,34)}${dot}</span><span style="min-width:0;line-height:1.35"><b style="font-size:14px">${esc(u.name)}님</b>${isAdmin()?" <small>· 운영자</small>":""}<br><small style="color:#cfe3d8;white-space:nowrap">${rank==="-"?"순위 -":rank+"위"} · ${s.w}승 ${s.l}패 · ${ptsOf(u)}P ›</small></span></div>${lo}`}
 function logout(){me=null;pwOpen=false;try{localStorage.removeItem(KEY+"-user")}catch(e){}render()}
 /* 연락처: 가운데 4자리는 입력할 수 없고 "010-****-끝4자리"만 저장됩니다 */
 const fmtPh4=v=>{let d=String(v).replace(/\D/g,"");if(d.startsWith("010"))d=d.slice(3);d=d.slice(0,4);return d?"010-****-"+d:""};
@@ -3816,7 +3823,7 @@ function navUpd(){const n=document.getElementById("nav"),b=document.getElementBy
 function navMore(d){const n=document.getElementById("nav");if(n)n.scrollBy({left:(d||1)*Math.max(120,n.clientWidth*.6),behavior:"smooth"})}
 function render(){try{onbVisit()}catch(e){}
   const u=S.members.find(m=>m.id===me)||(isGuest()?(S.guests||[]).find(g=>g.id===me):null);
-  $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?`${esc(u.name)}님${isGuest()?" (게스트)":""}${isAdmin()?" · 운영자":""} ${isGuest()?"":`<button class="btn ghost" style="color:#cfe3d8;border-color:#3d6a58" onclick="openPw()">비밀번호 변경</button>`}<button class="btn ghost" style="color:#cfe3d8;border-color:#3d6a58" onclick="logout()">로그아웃</button>`:"";
+  $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?meStrip(u):"";
   if(!u){$("#nav").innerHTML="";$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
