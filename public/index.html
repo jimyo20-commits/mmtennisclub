@@ -3078,7 +3078,7 @@ function betGroups(){const G={};Object.keys(S.bets||{}).forEach(ds=>(S.bets[ds]|
 const betNet=m=>{if(!S.bets)return 0;let t=0;Object.values(betGroups()).forEach(o=>o.bets.forEach(b=>{if(b.by===m.id&&b.net!=null)t+=b.net}));return t};
 const betPend=m=>{if(!S.bets)return 0;let t=0;Object.values(betGroups()).forEach(o=>o.bets.forEach(b=>{if(b.by===m.id&&b.net==null)t+=b.amt}));return t};
 const recoGoOn=(ds,g)=>!!g&&!g.live&&!!((S.recoGo||{})[ds]||{})[recoGKey(g)];   /* 운영자가 "매치가 시작됐어요"를 눌렀는지 */
-const betStarted=(u,g)=>g&&g.live?!!g.on:recoGoOn(u.ds,g)||Date.now()>=new Date(u.ds+"T"+((u.s&&u.s.start)||"20:00")+":00").getTime();
+const betStarted=(u,g)=>g&&g.live?!!g.on:recoGoOn(u.ds,g)||Date.now()>=new Date(u.ds+"T"+((u.s&&u.s.end)||"23:00")+":00").getTime();   /* 배팅 마감: 운영자가 "매치가 시작됐어요"를 누를 때까지(경기 시작 시각이 사람마다 달라서). 안 눌러도 정기 경기 종료 시각에는 자동 마감 */
 /* 현장 즉석 게임: 경기 시간 중 운영자가 직접 짠 한 게임. 번호는 100부터 */
 const betOpenOK=(u,g)=>!!(g&&g.live)||recoOkD(u.ds)||recoOkG(u.ds,g);
 function liveList(ds){return (((S.liveG||{})[ds])||[]).map(x=>{const f=id=>S.members.find(m=>m.id===id)||(S.guests||[]).find(m=>m.id===id);return {live:1,lid:x.id,on:!!x.on,A:x.A.map(f).filter(Boolean),B:x.B.map(f).filter(Boolean),raw:x}}).filter(g=>g.A.length===2&&g.B.length===2)}
