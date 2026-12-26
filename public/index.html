@@ -3047,12 +3047,12 @@ const recoOkD=ds=>!!(S.recoOk&&S.recoOk[ds]);
 const recoOkGKeys=ds=>Object.keys((S.recoOkG||{})[ds]||{});
 const recoOkG=(ds,g)=>!!g&&!g.live&&(recoOkD(ds)||!!((S.recoOkG||{})[ds]||{})[recoGKey(g)]);
 function recoGConfirm(i){if(!isAdmin()||recoTest.on)return;const c=recoCalc();if(!c||!c.games||!c.games[i])return;const ds=c.u.ds,g=c.games[i];if(recoOkG(ds,g))return;
-  if(!confirm((i+1)+"게임을 확정할까요?\n확정하면 이 게임은 바로 회원들에게 공개되고, 선수들이 '"+betWord(ds,g)+"!'를 누르면 승리팀 배팅이 열려요.\n확정한 게임은 다시 짜기·참석 변동으로 바뀌지 않아요."))return;
+  if(!confirm((i+1)+"게임을 확정할까요?\n확정하면 이 게임은 바로 회원들에게 공개되고 승리팀 배팅이 열려요.\n확정한 게임은 다시 짜기·참석 변동으로 바뀌지 않아요."))return;
   if(!S.recoFix)S.recoFix={};S.recoFix[ds]=recoSnap(c.games);S.recoOkG=S.recoOkG||{};(S.recoOkG[ds]=S.recoOkG[ds]||{})[recoGKey(g)]=1;_rmC=null;save();render()}
 function recoGUnconfirm(i){if(!isAdmin())return;const c=recoCalc();if(!c||!c.games||!c.games[i])return;const ds=c.u.ds,g=c.games[i],key=recoGKey(g);
   if(recoOkD(ds)){alert("전체 확정된 추천매치예요.\n위쪽의 '확정 취소'를 먼저 눌러 주세요.");return}
   if(((S.bets||{})[ds]||[]).some(b=>b.key===key)){alert("이미 배팅한 사람이 있어서 확정을 취소할 수 없어요.");return}
-  if(!confirm((i+1)+"게임의 확정을 취소할까요?\n(지금 조합은 그대로 유지돼요. 선수들이 눌러 둔 '"+betWord(ds,g)+"!'는 지워져요)"))return;
+  if(!confirm((i+1)+"게임의 확정을 취소할까요?\n(지금 조합은 그대로 유지돼요)"))return;
   if(S.recoOkG&&S.recoOkG[ds])delete S.recoOkG[ds][key];if(S.recoGo&&S.recoGo[ds])delete S.recoGo[ds][key];if(S.betAcc&&S.betAcc[ds])delete S.betAcc[ds][key];if(S.betAccAdm&&S.betAccAdm[ds])delete S.betAccAdm[ds][key];save();render()}
 const recoLockMsg=()=>alert("확정된 추천매치예요.\n다시 짜려면 먼저 '확정 취소'를 눌러 주세요.");
 function recoConfirm(){if(!isAdmin()||recoTest.on)return;const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds;
@@ -3086,7 +3086,7 @@ function betGameAt(i){if(i>=100){const u=upcoming()[0];if(!u)return null;const g
 const BET_W=["도전 수락","붙어보자","콜"],betWord=(ds,g)=>{const h=[...(ds+recoGKey(g))].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);return BET_W[h%BET_W.length]};
 const betMem=g=>[...g.A,...g.B].filter(p=>S.members.some(x=>x.id===p.id));
 const betAcc=(ds,g)=>((S.betAcc||{})[ds]||{})[recoGKey(g)]||[];
-const betReady=(ds,g)=>!!((S.betForce||{})[ds]||{})[recoGKey(g)]||(betMem(g).length>0&&betMem(g).every(p=>betAcc(ds,g).includes(p.id)));
+const betReady=(ds,g)=>true;   /* 선수 전원 수락 절차는 없앴어요: 운영자가 확정하면(betOpenOK) 바로 배팅이 열려요. 예전 수락 기록(betAcc/betForce)은 그대로 보관만 해요 */
 function betAccept(i,pid){const q=betGameAt(i);if(!q)return;const u=q.u,g=q.g,ds=u.ds,key=recoGKey(g),by=pid&&isAdmin()?pid:me;
   if(!betMem(g).some(p=>p.id===by)||betStarted(u,g)||recoDone(ds,g))return;
   S.betAcc=S.betAcc||{};S.betAccAdm=S.betAccAdm||{};const o=S.betAcc[ds]=S.betAcc[ds]||{},L=o[key]=o[key]||[],A=(S.betAccAdm[ds]=S.betAccAdm[ds]||{})[key]=S.betAccAdm[ds][key]||[];
@@ -3222,7 +3222,7 @@ function recoRedoT(i,sd){const side=sd?"B":"A";if(!isAdmin())return;if(recoOkD((
   if(!S.recoRedoG)S.recoRedoG={};(S.recoRedoG[ds]=S.recoRedoG[ds]||{})[i]=RECO_EPOCH*100+Math.min(99,n);save();render()}
 const recoGBtn=(u,i,g)=>{if(!isAdmin()||recoTest.on||recoDone(u.ds,g)||recoOkD(u.ds))return"";
   if(recoOkG(u.ds,g))return `<button class="btn ghost" style="width:100%;margin-top:8px;font-size:12px" onclick="recoGUnconfirm(${i})">${i+1}게임 확정 취소</button>`;
-  const n=recoRedoCnt(u.ds,i);return `<button class="btn" style="width:100%;margin-top:8px;font-size:14px;background:#16a34a;border-color:#16a34a;color:#fff" onclick="recoGConfirm(${i})">✅ ${i+1}게임만 먼저 확정<br><small style="font-weight:400">바로 회원에게 공개되고, 선수들이 수락하면 배팅이 열려요</small></button><button class="btn ghost" style="width:100%;margin-top:8px;font-size:13px" onclick="recoRedoG(${i})">🔄 ${i+1}게임 다시 짜기 (운영자 · 횟수 제한 없음${n?" · "+n+"번 다시 짬":""})</button><div style="display:flex;gap:6px;margin-top:6px"><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},0)">${g.A.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},1)">${g.B.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button></div>`};
+  const n=recoRedoCnt(u.ds,i);return `<button class="btn" style="width:100%;margin-top:8px;font-size:14px;background:#16a34a;border-color:#16a34a;color:#fff" onclick="recoGConfirm(${i})">✅ ${i+1}게임만 먼저 확정<br><small style="font-weight:400">바로 회원에게 공개되고 배팅이 열려요</small></button><button class="btn ghost" style="width:100%;margin-top:8px;font-size:13px" onclick="recoRedoG(${i})">🔄 ${i+1}게임 다시 짜기 (운영자 · 횟수 제한 없음${n?" · "+n+"번 다시 짬":""})</button><div style="display:flex;gap:6px;margin-top:6px"><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},0)">${g.A.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button><button class="btn ghost" style="flex:1;font-size:12px;padding:6px 4px" onclick="recoRedoT(${i},1)">${g.B.map(m=>m.name).join("·")} 유지<br>상대팀만 다시</button></div>`};
 /* 월례대회: 짝수 달 둘째 주 토요일 저녁 7시 시작 — 그 시각부터 하루 끝까지 오늘의 추천매치를 숨겨요 */
 function meetDayOf(y,m){const f=new Date(y,m,1).getDay();return 1+(6-f+7)%7+7}
 function isMeetNow(t){t=t||new Date();const m=t.getMonth();return m%2===1&&ymd(t.getFullYear(),m,t.getDate())===meetDateOf(t.getFullYear(),m)&&t.getHours()>=19}
