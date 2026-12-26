@@ -3481,7 +3481,7 @@ function coachOn(sel,msg,k,label){coachOff();coachK=k||"";coachSel=sel;coachMsg=
  document.addEventListener("click",coachHit,true);document.addEventListener("focusin",coachHit,true);
  coachRaf=requestAnimationFrame(tick)}
 const ptsHelp=()=>{const P=(t,big)=>`<span style="display:inline-block;background:#fef3c7;color:#b45309;border-radius:8px;padding:0 7px;margin:0 1px;font-weight:900;font-size:${big?18:16}px;line-height:1.5">${t}</span>`;
- return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회 연속 출석부터 매회 추가 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}${isAdmin()?`, 상점 ${TIERS.slice(0,3).map(t=>{const L=PRODUCTS.filter(p=>p.tier===t.k).map(p=>p.cost);return t.n+" "+P(Math.min(...L).toLocaleString()+"P~")}).join(" · ")}`:""}</div>`};
+ return `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #86efac;font-weight:500;font-size:13px;line-height:1.9"><b>💰 포인트 제도</b><br>· 참석 투표 ${P("+"+POINT+"P",1)}<br>· 출석 확인(운영자) ${P("+"+POINT_ATT+"P",1)}<br>· 연속 출석 보너스<br>&nbsp;&nbsp;${STREAK.map(x=>x[0]+"회 "+P("+"+x[1]+"P")).join(" · ")}<br>&nbsp;&nbsp;${STREAK[STREAK.length-1][0]+1}회 연속 출석부터 매회 추가 ${P("+"+STREAK_EXTRA+"P")}<br>· 쓰는 곳: 무료 게스트 초대 ${P(INVITE_COST+"P")}${!isGuest()?`, 상점 ${TIERS.slice(0,3).map(t=>{const L=PRODUCTS.filter(p=>p.tier===t.k).map(p=>p.cost);return t.n+" "+P(Math.min(...L).toLocaleString()+"P~")}).join(" · ")}`:""}</div>`};
 let coachSeq=null;
 function coachTour(list,k){coachSeq={list,k,i:0,n:0,tot:list.filter(x=>{try{return x.f()}catch(e){return 0}}).length};coachSeqGo()}
 function coachSeqGo(){const q=coachSeq;if(!q)return;const ok=x=>{try{return !!x.f()}catch(e){return false}};while(q.i<q.list.length&&!ok(q.list[q.i]))q.i++;
@@ -3808,9 +3808,9 @@ function monthlyPanel(){if(isGuest())return"";return `<div class="panel"><h2>�
 function bkPanel(){const l=bkList();
   return `<div class="panel"><h2>백업 / 복원 (운영자)</h2><p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">이 기기에 저장된 데이터를 백업합니다. 매주 월요일에 자동 백업됩니다. (서버가 운영자 접속과 상관없이 백업하고, 이 기기에는 월요일 이후 처음 열 때 백업됩니다.) (최근 5개 보관)</p><button class="btn" onclick="makeBackup(false)">지금 백업</button>${l.length?`<ul class="list" style="margin-top:8px">${l.map((b,i)=>`<li style="padding:8px 0"><div class="grow">${b.auto?"자동 백업":"수동 백업"}<small>${bkDate(b.ts)}</small></div><button class="btn ghost" style="flex:none" onclick="restoreBackup(${i})">복원</button><button class="btn ghost" style="flex:none" onclick="delBackup(${i})">삭제</button></li>`).join("")}</ul>`:`<p class="empty">저장된 백업이 없습니다.</p>`}<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:12px"><b style="font-size:13px">다른 기기로 옮기기</b><p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">"내보내기"를 누르면 아래 칸에 백업 글이 생깁니다. 복사해서 다른 기기의 같은 칸에 붙여넣고 "가져오기"를 누르세요.</p><textarea id="bkt" rows="3" style="width:100%" placeholder="백업 글"></textarea><div class="row" style="margin-top:8px"><button class="btn off" onclick="exportBk()">내보내기</button><button class="btn off" onclick="importBk()">가져오기</button></div></div></div>`}
 const goalsOf=id=>{const a=(S.goals||{})[id];return Array.isArray(a)?a.filter(g=>PRODUCTS.some(p=>p.id===g)):[]};
-function toggleGoal(pid){if(!isAdmin())return;if(!S.goals||Array.isArray(S.goals))S.goals={};const a=goalsOf(me);const i=a.indexOf(pid);if(i>=0)a.splice(i,1);else a.push(pid);S.goals[me]=a;save();render()}
+function toggleGoal(pid){if(isGuest()||!me)return;if(!S.goals||Array.isArray(S.goals))S.goals={};const a=goalsOf(me);const i=a.indexOf(pid);if(i>=0)a.splice(i,1);else a.push(pid);S.goals[me]=a;save();render()}
 function shopPanel(){
-  if(!isAdmin())return"";   /* 상점 정비 전: 앱운영자에게만 보임 (정비가 끝나면 이 줄만 지우면 전체 공개) */
+  if(isGuest()||!me)return"";   /* 상점: 로그인한 회원 모두에게 공개(게스트 제외) */
   const m=S.members.find(x=>x.id===me);if(!m)return"";
   const pts=ptsOf(m);const mine=[...S.purchases].filter(x=>x.by===me).reverse();const goals=goalsOf(me);
   const row=p=>{const ok=pts>=p.cost&&!p.soon;const g=goals.includes(p.id);const st=p.soon?`<b style="color:var(--muted)">준비 중</b>`:pts>=p.cost?`<b style="color:var(--court)">구매 가능 (${(pts-p.cost).toLocaleString()}P 남음)</b>`:`<b style="color:var(--bad)">${(p.cost-pts).toLocaleString()}P 더 필요</b>`;
@@ -3824,7 +3824,7 @@ function shopPanel(){
   const hist=mine.length?`<h2 style="margin:16px 0 4px;font-size:15px">내 구매 내역</h2><ul class="list">${mine.map(x=>`<li><div class="grow">${esc(x.name)}<small>${x.date} · ${x.cost}P 사용</small></div><button class="btn ghost" onclick="copyPurchase('${x.id}')">카톡에 보낼 내용 복사</button></li>`).join("")}</ul>`:"";
   return `<div class="panel"><h2>🛍 포인트 상점</h2><div style="display:flex;justify-content:space-between;align-items:baseline;margin:-6px 0 4px;font-size:13px;color:var(--muted)"><span>갖고 싶은 걸 골라 보세요</span><span>내 포인트 <b style="color:var(--ink)">${pts.toLocaleString()}P</b></span></div>${hint}${TIERS.map(sec).join("")}${hist}</div>`}
 let buyPid=null;
-function buy(pid){if(!isAdmin())return;const p=PRODUCTS.find(x=>x.id===pid);const m=S.members.find(x=>x.id===me);if(!p||!m)return;
+function buy(pid){if(isGuest()||!me)return;const p=PRODUCTS.find(x=>x.id===pid);const m=S.members.find(x=>x.id===me);if(!p||!m)return;
   if(ptsOf(m)<p.cost){alert("포인트가 부족합니다. (필요 "+p.cost+"P, 보유 "+ptsOf(m)+"P)");return}
   buyPid=pid;render()}   /* 확인창(confirm)은 미리보기에서 막혀 앱 안의 확인/취소 창을 사용 */
 function cancelBuy(){buyPid=null;render()}
