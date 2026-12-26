@@ -236,7 +236,7 @@ if(!S.officers)S.officers={};
 S.members.forEach(m=>{if(m.role===undefined)m.role=m.name==="윤준식"?"운영자":"";if(m.role==="운영자"){m.admin=true;m.role=""}});   // 운영자는 직책과 별도 권한(admin)으로 분리
 Object.keys(S.officers).forEach(o=>{(S.officers[o]||[]).forEach(id=>{const m=S.members.find(x=>x.id===id);if(m&&!m.role)m.role=o});delete S.officers[o]});
 if(!S.drillMain)S.drillMain={}; if(!S.drillSeed3){S.drillSeed3=1;S.drillMain["2026-12"]="V";S.drillMain["2027-01"]="R"}
-if(!S.attend)S.attend={}; if(!S.drillBuddy)S.drillBuddy={}; if(!S.recoFix)S.recoFix={}; if(!S.attDone)S.attDone={}; if(!S.recoChg)S.recoChg={}; if(!S.recoLock)S.recoLock={}; if(!S.recoOk)S.recoOk={}; if(!S.recoOkG)S.recoOkG={}; if(!S.voteNote)S.voteNote={}; if(!S.onb)S.onb={};
+if(!S.attend)S.attend={}; if(!S.drillBuddy)S.drillBuddy={}; if(!S.recoFix)S.recoFix={}; if(!S.attDone)S.attDone={}; if(!S.recoChg)S.recoChg={}; if(!S.recoLock)S.recoLock={}; if(!S.recoOk)S.recoOk={}; if(!S.recoOkG)S.recoOkG={}; if(!S.recoGo)S.recoGo={}; if(!S.voteNote)S.voteNote={}; if(!S.onb)S.onb={};
 if(!S.awards)S.awards=[];
 S.awards.forEach(x=>{if(x.rank===undefined){if(AW_RANKS.includes(x.grade)){x.rank=x.grade;x.grade=""}else x.rank=""}});
 S.members.forEach(m=>{if(!LEVELS.includes(m.level))m.level="";if(!STATUSES.includes(m.status))m.status="정회원"});
@@ -3053,7 +3053,7 @@ function recoGUnconfirm(i){if(!isAdmin())return;const c=recoCalc();if(!c||!c.gam
   if(recoOkD(ds)){alert("전체 확정된 추천매치예요.\n위쪽의 '확정 취소'를 먼저 눌러 주세요.");return}
   if(((S.bets||{})[ds]||[]).some(b=>b.key===key)){alert("이미 배팅한 사람이 있어서 확정을 취소할 수 없어요.");return}
   if(!confirm((i+1)+"게임의 확정을 취소할까요?\n(지금 조합은 그대로 유지돼요. 선수들이 눌러 둔 '"+betWord(ds,g)+"!'는 지워져요)"))return;
-  if(S.recoOkG&&S.recoOkG[ds])delete S.recoOkG[ds][key];if(S.betAcc&&S.betAcc[ds])delete S.betAcc[ds][key];if(S.betAccAdm&&S.betAccAdm[ds])delete S.betAccAdm[ds][key];save();render()}
+  if(S.recoOkG&&S.recoOkG[ds])delete S.recoOkG[ds][key];if(S.recoGo&&S.recoGo[ds])delete S.recoGo[ds][key];if(S.betAcc&&S.betAcc[ds])delete S.betAcc[ds][key];if(S.betAccAdm&&S.betAccAdm[ds])delete S.betAccAdm[ds][key];save();render()}
 const recoLockMsg=()=>alert("확정된 추천매치예요.\n다시 짜려면 먼저 '확정 취소'를 눌러 주세요.");
 function recoConfirm(){if(!isAdmin()||recoTest.on)return;const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds;
   if(!confirm("지금 추천매치를 확정할까요?\n확정하면 참석 변동이나 다시 짜기로 바뀌지 않고, 이 화면과 경기 결과 입력 등 추천매치를 쓰는 모든 곳에 같은 조합이 쓰여요."))return;
@@ -3077,7 +3077,8 @@ function betGroups(){const G={};Object.keys(S.bets||{}).forEach(ds=>(S.bets[ds]|
     const nt=o.st==="pend"||o.refund?null:betNets(o.bets,o.w);o.bets.forEach((b,k)=>{b.net=o.st==="pend"?null:o.refund?0:nt[k]})});return G}
 const betNet=m=>{if(!S.bets)return 0;let t=0;Object.values(betGroups()).forEach(o=>o.bets.forEach(b=>{if(b.by===m.id&&b.net!=null)t+=b.net}));return t};
 const betPend=m=>{if(!S.bets)return 0;let t=0;Object.values(betGroups()).forEach(o=>o.bets.forEach(b=>{if(b.by===m.id&&b.net==null)t+=b.amt}));return t};
-const betStarted=(u,g)=>g&&g.live?!!g.on:Date.now()>=new Date(u.ds+"T"+((u.s&&u.s.start)||"20:00")+":00").getTime();
+const recoGoOn=(ds,g)=>!!g&&!g.live&&!!((S.recoGo||{})[ds]||{})[recoGKey(g)];   /* 운영자가 "매치가 시작됐어요"를 눌렀는지 */
+const betStarted=(u,g)=>g&&g.live?!!g.on:recoGoOn(u.ds,g)||Date.now()>=new Date(u.ds+"T"+((u.s&&u.s.start)||"20:00")+":00").getTime();
 /* 현장 즉석 게임: 경기 시간 중 운영자가 직접 짠 한 게임. 번호는 100부터 */
 const betOpenOK=(u,g)=>!!(g&&g.live)||recoOkD(u.ds)||recoOkG(u.ds,g);
 function liveList(ds){return (((S.liveG||{})[ds])||[]).map(x=>{const f=id=>S.members.find(m=>m.id===id)||(S.guests||[]).find(m=>m.id===id);return {live:1,lid:x.id,on:!!x.on,A:x.A.map(f).filter(Boolean),B:x.B.map(f).filter(Boolean),raw:x}}).filter(g=>g.A.length===2&&g.B.length===2)}
@@ -3155,6 +3156,10 @@ function liveAdd(){if(!isAdmin())return;const u=upcoming()[0];if(!u)return;const
   const key=recoKey(A,B);if(liveList(u.ds).some(g=>recoGKey(g)===key)){msg("이미 같은 조합의 즉석 게임이 있어요.");return}
   S.liveG=S.liveG||{};const id=uid();(S.liveG[u.ds]=S.liveG[u.ds]||[]).push({id,A,B,on:0,by:me});save();render();
   if(SYNC.on)fetch("/api/push",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({a:"live",ds:u.ds,id})}).catch(()=>{})}
+function recoGo(i,on){if(!isAdmin())return;const q=betGameAt(i);if(!q||q.g.live)return;const ds=q.u.ds,key=recoGKey(q.g);
+  if(on){if(!confirm("이 매치가 시작됐나요?\n누르면 이 게임의 배팅이 마감되고, 더 이상 바꾸거나 취소할 수 없어요."))return;S.recoGo=S.recoGo||{};(S.recoGo[ds]=S.recoGo[ds]||{})[key]=1}
+  else{if(recoDone(ds,q.g)){alert("이미 결과가 입력된 경기예요.");return}if(!confirm("매치 시작을 취소하고 배팅을 다시 열까요?"))return;if(S.recoGo&&S.recoGo[ds])delete S.recoGo[ds][key]}
+  save();render()}
 function liveStart(id){if(!isAdmin())return;const u=upcoming()[0];if(!u)return;const x=((S.liveG||{})[u.ds]||[]).find(y=>y.id===id);if(!x)return;if(!confirm("경기를 시작할까요?\n시작하면 이 게임의 배팅이 마감돼요."))return;x.on=1;save();render()}
 function liveDel(id){if(!isAdmin())return;const u=upcoming()[0];if(!u)return;const L=(S.liveG||{})[u.ds]||[],k=L.findIndex(y=>y.id===id);if(k<0)return;if(!confirm("이 즉석 게임을 삭제할까요?"))return;L.splice(k,1);save();render()}
 function betBox(u,i,g){if(recoTest.on&&isAdmin())return betTestBox(i,g);if(recoTest.on||!betOpenOK(u,g))return"";const m=S.members.find(x=>x.id===me);if(!m||isGuest())return"";
@@ -3164,15 +3169,16 @@ function betBox(u,i,g){if(recoTest.on&&isAdmin())return betTestBox(i,g);if(recoT
   const tcard=(sd,t,n,p,sel,click)=>`<${click?"button":"div"} ${click?`onclick="betSet(${i},'side','${sd}')" aria-pressed="${sel}"`:""} style="flex:1;min-width:0;padding:8px 6px;border-radius:12px;border:2px solid ${TC[sd][0]};background:${sel?TC[sd][0]:TC[sd][1]};color:${sel?"#fff":"inherit"};text-align:center;font:inherit;line-height:1.5;${click?"cursor:pointer":""}"><div style="font-weight:900;font-size:14px;${sel?"":`color:${TC[sd][0]}`}">${sd}팀${sel?" ✔":""}</div><div style="font-size:12.5px;word-break:keep-all">${nm(t)}</div><div style="margin-top:4px;padding-top:4px;border-top:1px dashed ${sel?"rgba(255,255,255,.6)":TC[sd][0]};font-size:12px">배팅P <b>${p}P</b> · ${n}명</div></${click?"button":"div"}>`;
   const pool=`<div style="display:flex;gap:8px;margin-top:8px">${tcard("A",g.A,nA,G.pA,false,false)}${tcard("B",g.B,nB,G.pB,false,false)}</div>`;
   let body="";const rdy=betReady(u.ds,g),acc=betAcc(u.ds,g),mem=betMem(g);
+  const goBtn=isAdmin()&&!g.live&&!done?(recoGoOn(u.ds,g)?`<button class="btn ghost" style="width:100%;margin-top:8px;font-size:12px" onclick="recoGo(${i},0)">매치 시작 취소 (배팅 다시 열기)</button>`:!closed?`<button class="btn" style="width:100%;margin-top:8px;background:#dc2626;border-color:#dc2626;color:#fff" onclick="recoGo(${i},1)">▶ 매치가 시작됐어요 (배팅 마감)</button>`:""):"";
   if(!rdy&&!closed){const iAcc=acc.includes(me);
     body=`<div style="margin-top:8px;font-size:13px;line-height:1.6">선수들이 모두 <b>'${betWord(u.ds,g)}!'</b> 버튼을 누르면 배팅이 열려요 <b>(${acc.filter(a=>mem.some(p=>p.id===a)).length}/${mem.length})</b><div style="margin-top:4px">${mem.map(p=>{const on=acc.includes(p.id),ad=(((S.betAccAdm||{})[u.ds]||{})[recoGKey(g)]||[]).includes(p.id),st=`display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:99px;border:0;font:inherit;font-size:12px;background:${on?"#16a34a":"rgba(128,128,128,.18)"};color:${on?"#fff":"inherit"}`,tx=`${on?(ad?"📞 ":"🔥 "):"⏳ "}${esc(p.name)}`;return isAdmin()?`<button type="button" style="${st};cursor:pointer" onclick="betAccept(${i},'${p.id}')">${tx}</button>`:`<span style="${st}">${tx}</span>`}).join("")}</div></div>${play?`<button class="btn ${iAcc?"ghost":""}" style="width:100%;margin-top:8px" onclick="betAccept(${i})">${iAcc?betWord(u.ds,g)+" 취소":"🔥 "+betWord(u.ds,g)+"! (배팅 받겠습니다)"}</button>`:""}${isAdmin()?`<div style="margin-top:6px;font-size:12px;color:var(--ind);line-height:1.5">📞 운영자: 연락이 닿은 선수 이름을 누르면 대신 수락해 줄 수 있어요. 다시 누르면 취소돼요.</div><button class="btn ghost" style="width:100%;margin-top:6px;font-size:12px" onclick="betForceOpen(${i})">운영자 직권으로 배팅 열기 (전원 수락 없이)</button>`:""}`;
-    return `<div style="margin-top:10px;padding:10px;border:1.5px dashed #f59e0b;border-radius:12px;background:rgba(245,158,11,.08)"><b style="font-size:14px">🎲 승리팀 배팅</b>${body}</div>`}
+    return `<div style="margin-top:10px;padding:10px;border:1.5px dashed #f59e0b;border-radius:12px;background:rgba(245,158,11,.08)"><b style="font-size:14px">🎲 승리팀 배팅</b>${body}${goBtn}</div>`}
   if(play)body=`<div style="margin-top:6px;font-size:13px;color:var(--muted)">🙅 이 경기에 뛰는 선수는 배팅할 수 없어요. 대신 이겨서 승리의 주인공이 되세요!</div>`;
   else if(closed){const r=G.bets.length&&G.st==="done"?(G.refund?"무승부이거나 한쪽에만 걸려서 모두 돌려줬어요.":(G.w==="A"?"A":"B")+"팀 승리!"):done?"결과 정산 중이에요.":"배팅이 마감됐어요. 경기 결과가 입력되면 정산돼요.";
     body=`<div style="margin-top:6px;font-size:13px">${r}${mine?` · 내 배팅 <b>${mine.side}팀 ${mine.amt}P</b>${mine.net!=null?` → <b style="color:${mine.net>0?"#16a34a":mine.net<0?"#dc2626":"inherit"}">${mine.net>0?"+":""}${mine.net}P</b>`:""}`:""}</div>`}
   else{const tot=G.pA+G.pB,side=ui.side,mult=side?(()=>{const mp=(side==="A"?G.pA:G.pB)-(mine&&mine.side===side?mine.amt:0)+(+ui.amt||10),mo=(side==="A"?G.pB:G.pA)-(mine&&mine.side!==side?mine.amt:0),op=side==="A"?G.pB:G.pA;return mo>0?"이기면 약 +"+Math.min(BET_CAP*(+ui.amt||10),Math.floor((+ui.amt||10)*mo/mp))+"P (최대 "+BET_CAP+"배까지)":"반대편 배팅이 없으면 돌려받아요"})():"";
     body=`<div style="margin-top:8px;font-size:13px;font-weight:700">어느 팀이 이길까요? 팀을 눌러 고르세요</div><div style="display:flex;gap:8px;margin-top:6px">${tcard("A",g.A,nA,G.pA,ui.side==="A",true)}${tcard("B",g.B,nB,G.pB,ui.side==="B",true)}</div><div style="display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap"><span style="font-size:13px">배팅P</span>${BET_AMTS.map(a=>`<button class="btn ${+ui.amt===a?"":"ghost"}" style="padding:5px 12px;font-size:13px" onclick="betSet(${i},'amt',${a})">${a}P</button>`).join("")}</div>${mult?`<div style="margin-top:6px;font-size:12px;color:#b45309">${mult}</div>`:""}<button class="btn" style="width:100%;margin-top:8px" onclick="betPlace(${i})">🎲 ${mine?"배팅 바꾸기":"배팅하기"}</button>${mine?`<div style="margin-top:6px;font-size:13px">내 배팅: <b>${mine.side}팀 ${mine.amt}P</b> <button class="btn ghost" style="padding:2px 8px;font-size:12px" onclick="betCancel(${i})">취소</button></div>`:""}<div style="margin-top:6px;font-size:11px;color:var(--muted);line-height:1.6">이기면 진 팀의 배팅P를 건 만큼 나눠 갖되 이익은 내 배팅P의 최대 2배까지예요. 지면 내 배팅P를 잃지만, 남는 배팅P는 진 사람에게 건 비율대로 돌려줘요. 한쪽에만 걸렸거나 무승부면 돌려줘요. 경기 시작 전까지 바꾸거나 취소할 수 있어요.</div>`}
-  return `<div style="margin-top:10px;padding:10px;border:1.5px dashed #f59e0b;border-radius:12px;background:rgba(245,158,11,.08)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🎲 승리팀 배팅</b><span style="font-size:12px;color:var(--muted)">내 포인트 ${ptsOf(m)}P</span></div>${(play||closed)?pool:""}${body}${betWho(G)}</div>`}
+  return `<div style="margin-top:10px;padding:10px;border:1.5px dashed #f59e0b;border-radius:12px;background:rgba(245,158,11,.08)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">🎲 승리팀 배팅</b><span style="font-size:12px;color:var(--muted)">내 포인트 ${ptsOf(m)}P</span></div>${(play||closed)?pool:""}${body}${betWho(G)}${goBtn}</div>`}
 function recoRedoG(i,all){if(!isAdmin())return;if(recoOkD((upcoming()[0]||{}).ds)){if(!all)recoLockMsg();return}if(!all&&!confirm((i+1)+"게임을 다시 짤까요?\n지금 배정은 바뀌고 되돌릴 수 없어요."))return;const c=recoCalc();if(!c||!c.games||!c.games[i])return;const u=c.u,ds=u.ds;if(!recoRedoOkG(u,i))return;if(recoOkG(ds,c.games[i])){if(!all)alert("확정한 게임이라 다시 짤 수 없어요.\n먼저 '게임 확정 취소'를 눌러 주세요.");return}
   const cur=c.games,oth=cur.filter((_,k)=>k!==i);
   if(recoDone(ds,cur[i])){alert("이미 추천매치로 입력된 경기라서 다시 짤 수 없어요.");return}
@@ -3965,7 +3971,7 @@ function applyOpsS(st,ops){for(const op of ops){
 }return st}
 function ensureS(){
   ["sponsors","teamAwards","bookings","matches","awards","guests","purchases","members","exMembers","analysis"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
-  ["invites","tips","attend","votes","officers","meetOv","seasonHist","imports","recoFix","attDone","recoChg","recoLock","recoOk","recoOkG","voteNote","onb","bets","betAcc","betForce","betAccAdm","liveG"].forEach(k=>{if(!isObjC(S[k]))S[k]={}});
+  ["invites","tips","attend","votes","officers","meetOv","seasonHist","imports","recoFix","attDone","recoChg","recoLock","recoOk","recoOkG","recoGo","voteNote","onb","bets","betAcc","betForce","betAccAdm","liveG"].forEach(k=>{if(!isObjC(S[k]))S[k]={}});
   if(!S.drillMain||typeof S.drillMain!=="object")S.drillMain={};
   if(!S.drillSeed3){S.drillSeed3=1;S.drillMain["2026-12"]="V";S.drillMain["2027-01"]="R";setTimeout(()=>{try{save()}catch(e){}},400)}   /* 12월=발리, 1월=리턴 (서버 데이터에도 한 번 반영·저장) */
   if(!Array.isArray(S.schedule)||!S.schedule.length)S.schedule=[{day:6,start:"20:00",end:"23:00"},{day:0,start:"18:00",end:"21:00"}];
