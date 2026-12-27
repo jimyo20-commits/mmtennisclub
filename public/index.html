@@ -3731,7 +3731,8 @@ function onbPopStart(all){const m=onbMe();if(!m||onbPopEl||coachSel)return;onbMe
 const onbMe=()=>S.members.find(m=>m.id===me&&!isGuest());
 function onbCard(){const m=onbMe();if(!m)return "";/* 회원 전체에게 표시(게스트 제외 — onbMe가 게스트를 걸러냄) */
   if(!S.onb)S.onb={};const o=S.onb[m.id]||(S.onb[m.id]={});
-  if(!o.seen&&!onbPopEl&&!coachSel){o.seen=1;setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
+  if(!o.seen&&!onbPopEl&&!coachSel&&m.status!==CAND&&!m.pro){o.seen=1;   /* 정회원 후보·심사 중 준회원에게는 환영(길잡이) 팝업을 띄우지 않고, 정회원이 되면 그때 처음 보여줘요 */
+    setTimeout(()=>{try{save()}catch(e){}onbPopStart(false)},600)}
   const tot=ONB.length,dn=ONB.filter(x=>{try{return x.ok(m,o)}catch(e){return false}}).length,pc=Math.round(dn/tot*100),full=dn>=tot;
   const C=full?["#f0fdf4","#16a34a","#166534","#bbf7d0"]:pc>=34?["#fffbeb","#f59e0b","#92400e","#fde68a"]:["#fff1f2","#ef4444","#b91c1c","#fecaca"];
   const chips=pushBtn()+instBtn();
