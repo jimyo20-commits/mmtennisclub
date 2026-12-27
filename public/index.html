@@ -2698,6 +2698,7 @@ function guestToMember(g,m){const mp=x=>x===g.id?m.id:x,mpa=a=>Array.isArray(a)?
   (S.matches||[]).forEach(x=>{if(x.t1)x.t1=mpa(x.t1);if(x.t2)x.t2=mpa(x.t2);if(x.p1===g.id)x.p1=m.id;if(x.p2===g.id)x.p2=m.id;if(x.by===g.id)x.by=m.id});
   (S.analysis||[]).forEach(a=>{if(a.pid===g.id)a.pid=m.id;(a.rows||[]).forEach(r=>{if(r.pid===g.id)r.pid=m.id})});
   if(!m.photo&&g.photo)m.photo=g.photo;if((!m.level)&&g.level)m.level=g.level;if(!m.phone&&g.phone)m.phone=g.phone;
+  if(S.act&&S.act[g.id]){const o=S.act[g.id],n=S.act[m.id]||(S.act[m.id]={d:[],t:{}});n.d=[...new Set([...(n.d||[]),...(o.d||[])])].sort().slice(-120);Object.entries(o.t||{}).forEach(([k,v])=>{(n.t=n.t||{})[k]=(n.t[k]||0)+v});delete S.act[g.id]}
   S.guests=S.guests.filter(x=>x.id!==g.id)}
 /* ===== 정회원 발탁 절차: 게스트 → (운영자 상정) 정회원 후보 2주[게스트 탭에 남음 · 정회원 기능 사용 · 회비 제외] → 운영자가 준회원 전환(안 하면 2주 뒤 자동으로 일반 게스트)
    → 준회원 한 달 → 정회원들의 무기명 투표 7일(5명 이상 참여 · 기권 포함 투표 인원의 80% 이상 찬성이면 통과) → 운영자가 정회원으로 확정 ===== */
@@ -2735,27 +2736,32 @@ function promoCard(){if(!me||isGuest())return"";const u=S.members.find(m=>m.id==
     return `<div class="panel" style="border:2px solid #6366f1;background:linear-gradient(135deg,#eef2ff,#fff)"><h2 style="margin-bottom:4px;color:#3730a3">🗳 정회원 발탁 투표</h2><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${av(m,48)}<div><div style="font-size:17px;font-weight:900;color:#111">${esc(m.name)} 님</div><div style="font-size:12.5px;color:#555">준회원 ${PRO_DAYS}일을 마쳤어요 · 투표 마감 ${left?"D-"+left:"오늘"}</div></div></div><p style="margin:4px 0 8px;font-size:13px;color:#333">${esc(m.name)} 님을 정회원으로 맞이할까요? 투표는 <b>무기명</b>이에요. 누가 무엇을 눌렀는지는 운영자를 포함해 누구에게도 보이지 않고, 집계만 운영자가 봐요. 마감 전까지는 다시 눌러 바꾸거나 같은 버튼을 한 번 더 눌러 취소할 수 있어요. 지금까지 ${tl.part}명이 참여했어요.</p>${mine?`<div style="margin-bottom:6px;font-size:12.5px;font-weight:800;color:#166534">✅ 내 선택: ${({y:"찬성",n:"반대",a:"기권"})[mine]} (나만 볼 수 있어요)</div>`:""}<div style="display:flex;gap:6px">${b("y","👍 찬성","#16a34a")}${b("n","👎 반대","#dc2626")}${b("a","🤐 기권","#64748b")}</div></div>`}).join("")}
 /* 회원 활동 현황: 접속일(하루 1회)·탭 이용 횟수를 기록하고, 출석·투표·경기 기록과 합쳐 운영자만 봐요 */
 let ACT_B={},ACT_LT=null;
-function actTick(){if(!me||isGuest())return;const t=today();if(!S.act)S.act={};
+function actTick(){if(!me)return;const t=today();if(!S.act)S.act={};
   if(ACT_LT!==tab){ACT_B[tab]=(ACT_B[tab]||0)+1;ACT_LT=tab}
   const a=S.act[me]||(S.act[me]={d:[],t:{}});if(!Array.isArray(a.d))a.d=[];if(!a.t)a.t={};
   const nb=Object.values(ACT_B).reduce((x,y)=>x+y,0),nd=a.d[a.d.length-1]!==t;
   if(nd||nb>=8){if(nd){a.d.push(t);if(a.d.length>120)a.d=a.d.slice(-120)}
     Object.keys(ACT_B).forEach(k=>{a.t[k]=(a.t[k]||0)+ACT_B[k]});ACT_B={};if(!S.actFrom)S.actFrom=t;save()}}
 const ACT_TN={home:"홈",club:"클럽",drill:"드릴",report:"리포트",roster:"랭킹",analysis:"분석",mine:"개인",matches:"경기결과",members:"회원관리",dues:"회비",tourney:"대회",votes:"투표"};
-function actRows(){const t=today(),cut=(n=>{const d=new Date(t+"T00:00");d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)})(29);
-  return S.members.filter(m=>m.status!==CAND&&m.status!==EXIT).map(m=>{const a=(S.act||{})[m.id]||{d:[],t:{}};
+function actRows(gst){const t=today(),cut=(n=>{const d=new Date(t+"T00:00");d.setDate(d.getDate()-n);return d.toISOString().slice(0,10)})(29);
+  const base=gst?[...S.members.filter(m=>m.status===CAND),...(S.guests||[])]:S.members.filter(m=>m.status!==CAND&&m.status!==EXIT);
+  return base.map(m=>{const a=(S.act||{})[m.id]||{d:[],t:{}};
     const vd=(a.d||[]).filter(x=>x>=cut).length,last=(a.d||[]).slice(-1)[0]||"";
     const att=Object.keys(S.attend||{}).filter(ds=>ds>=cut&&ds<=t&&S.attend[ds]&&S.attend[ds][m.id]).length;
     const vt=Object.keys(S.votes||{}).filter(ds=>ds>=cut&&ds<=t&&S.votes[ds]&&S.votes[ds][m.id]).length;
     const gm=RM().filter(g=>g.date>=cut&&g.date<=t&&teams(g).flat().includes(m.id)).length;
-    const lv=(vd>=8||att>=3)?2:(vd>=3||att>=1||vt>=1||gm>=1)?1:0;
+    const lv=gst?((vd>=5||gm>=3)?2:(vd>=1||gm>=1)?1:0):((vd>=8||att>=3)?2:(vd>=3||att>=1||vt>=1||gm>=1)?1:0);
     const tabs=Object.entries(a.t||{}).sort((x,y)=>y[1]-x[1]).slice(0,2).map(x=>ACT_TN[x[0]]||x[0]);
     return{m,vd,last,ago:last?dayDiff(last,t):null,att,vt,gm,lv,tabs}}).sort((x,y)=>(x.lv-y.lv)||((y.ago==null?999:y.ago)-(x.ago==null?999:x.ago)))}
-function actPanel(){if(!isAdmin()||isGuest())return"";const R=actRows(),c=[0,1,2].map(i=>R.filter(r=>r.lv===i).length),from=S.actFrom;
+function actPanel(){if(!isAdmin()||isGuest())return"";const R=actRows(),RG=actRows(1),cn=L=>[0,1,2].map(i=>L.filter(r=>r.lv===i).length),c=cn(R),cg=cn(RG),from=S.actFrom;
   const LN=["소강","보통","활발"],LC=["#dc2626","#ca8a04","#16a34a"];
+  const li=(r,g)=>`<li style="flex-wrap:wrap;gap:2px 10px;padding:9px 0"><div class="grow"><b>${esc(r.m.name)}</b> <span class="tag" style="font-size:11px;color:#fff;background:${LC[r.lv]}">${LN[r.lv]}</span>${r.m.status===CAND?` <span class="tag ok" style="font-size:11px">후보</span>`:""}<div style="font-size:12px;color:var(--muted)">마지막 접속 ${r.last?(r.ago===0?"오늘":r.ago+"일 전"):"기록 없음"} · 접속 ${r.vd}일 · ${g?"":"출석 "+r.att+" · 투표 "+r.vt+" · "}경기 ${r.gm}${r.tabs.length?" · 자주 본 탭 "+r.tabs.join(", "):""}</div></div></li>`;
   return `<details class="panel" style="padding-top:12px"><summary style="cursor:pointer;font-weight:900;font-size:17px">📊 회원 활동 현황 <span style="font-size:13px;font-weight:700;color:var(--muted)">활발 ${c[2]} · 보통 ${c[1]} · 소강 ${c[0]}</span></summary>
   <p style="margin:8px 0;font-size:12px;color:var(--muted);line-height:1.5">최근 30일 기준이에요. 접속 기록은 ${from?from.slice(5).replace("-","/")+"부터":"아직"} 쌓이고 있어서, 초반에는 출석·투표·경기 기록이 더 많이 반영돼요. 활발 = 접속 8일 이상 또는 출석 3회 이상 · 소강 = 접속·출석·투표·경기가 모두 없음. 운영 참고용이에요.</p>
-  <ul class="list">${R.map(r=>`<li style="flex-wrap:wrap;gap:2px 10px;padding:9px 0"><div class="grow"><b>${esc(r.m.name)}</b> <span class="tag" style="font-size:11px;color:#fff;background:${LC[r.lv]}">${LN[r.lv]}</span><div style="font-size:12px;color:var(--muted)">마지막 접속 ${r.last?(r.ago===0?"오늘":r.ago+"일 전"):"기록 없음"} · 접속 ${r.vd}일 · 출석 ${r.att} · 투표 ${r.vt} · 경기 ${r.gm}${r.tabs.length?" · 자주 본 탭 "+r.tabs.join(", "):""}</div></div></li>`).join("")}</ul></details>`}
+  <ul class="list">${R.map(r=>li(r,0)).join("")}</ul>
+  <h3 style="margin:14px 0 4px;font-size:15px">게스트 <span style="font-size:13px;font-weight:700;color:var(--muted)">활발 ${cg[2]} · 보통 ${cg[1]} · 소강 ${cg[0]}</span></h3>
+  <p style="margin:0 0 4px;font-size:12px;color:var(--muted)">게스트 기준: 활발 = 접속 5일 이상 또는 경기 3회 이상 · 소강 = 접속·경기 없음</p>
+  <ul class="list">${RG.length?RG.map(r=>li(r,1)).join(""):'<li style="color:var(--muted)">게스트가 없어요.</li>'}</ul></details>`}
 function promoPanel(){if(!isAdmin())return"";const rows=S.members.filter(m=>m.pro&&m.status==="준회원").map(m=>{const pv=(S.promo||{})[m.id],d=dayDiff(m.pro.at,today()),tl=promoTally(m.id);
     let st,btn="";
     if(!pv){st=`준회원 ${d}일째 · ${Math.max(0,PRO_DAYS-d)}일 뒤 정회원 투표가 자동으로 열려요`;btn=`<button class="btn ghost" style="padding:4px 10px" onclick="promoStart('${m.id}')">지금 투표 열기</button>`}
