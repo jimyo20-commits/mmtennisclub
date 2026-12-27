@@ -2726,7 +2726,7 @@ function proToGuest(id){if(!isAdmin())return;const m=S.members.find(x=>x.id===id
 function promoStart(id){if(!isAdmin())return;if(!S.promo)S.promo={};S.promo[id]={start:today(),votes:{},st:"open"};save();render()}
 function promoClose(id){if(!isAdmin())return;const pv=(S.promo||{})[id];if(!pv)return;cfm("지금 투표를 마감할까요?",()=>{pv.st=promoTally(id).pass?"pass":"fail";save();render()})}
 function promoConfirm(id){if(!isAdmin())return;const m=S.members.find(x=>x.id===id);if(!m)return;
-  cfm(m.name+" 님을 정회원으로 확정할까요?",()=>{m.status="정회원";delete m.pro;m.evalDone=true;if((S.promo||{})[id])S.promo[id].st="done";save();render()})}
+  cfm(m.name+" 님을 정회원으로 확정할까요?",()=>{m.status="정회원";delete m.pro;m.evalDone=true;m.welcome=today();if((S.promo||{})[id])S.promo[id].st="done";save();render()})}
 function promoVote(id,v){const pv=(S.promo||{})[id];if(!pv||pv.st!=="open"||!me||!promoVoters(id).some(m=>m.id===me))return;if(!pv.votes)pv.votes={};if(pv.votes[me]===v)delete pv.votes[me];else pv.votes[me]=v;save();render()}
 function promoCard(){if(!me||isGuest())return"";const u=S.members.find(m=>m.id===me);if(!u||u.status!=="정회원")return"";
   const L=Object.entries(S.promo||{}).filter(([id,pv])=>pv.st==="open"&&id!==me&&S.members.some(m=>m.id===id));if(!L.length)return"";
@@ -3475,7 +3475,7 @@ const PRODUCTS=[
 const spentPts=m=>S.purchases.filter(x=>x.by===m.id).reduce((t,x)=>t+x.cost,0);
 const ptsOf=m=>voteCnt(m)*POINT+attPts(m)+betNet(m)-betPend(m); const ptsGross=m=>voteCnt(m)*POINT+attGross(m);
 const isRejoin=m=>m.rejoin===undefined?m.name==="이응택":!!m.rejoin;   /* 재가입 회원은 신입회원 환영에서 제외 (이응택 기본 적용, 운영자가 회원관리에서 체크 변경 가능) */
-const isNew=m=>{if(isRejoin(m)||!m.joined)return false;const j=new Date(m.joined+"T00:00");if(isNaN(j))return false;const e=new Date(j);e.setMonth(e.getMonth()+3);const t=new Date(today()+"T00:00");return j<=t&&t<=e};
+const isNew=m=>{if(isRejoin(m)||!m.joined)return false;if(m.status===CAND||m.pro)return false;/* 후보·심사 중 준회원은 환영 칸 제외, 정회원 확정일부터 3개월 */const j=new Date((m.welcome||m.joined)+"T00:00");if(isNaN(j))return false;const e=new Date(j);e.setMonth(e.getMonth()+3);const t=new Date(today()+"T00:00");return j<=t&&t<=e};
 function rateBetween(m,from,to){let tot=0,ok=0;for(let d=new Date(from);d<=to;d.setDate(d.getDate()+1)){const ds=iso(d);if(sessOn(ds).length){tot++;if((S.attend[ds]||{})[m.id])ok++}}return{tot,ok,pct:tot?Math.round(ok/tot*100):0}}
 function autoClassify(){let ch=false;const t=new Date();t.setHours(0,0,0,0);
   S.members.forEach(m=>{if(m.evalDone||!m.joined||m.pro||m.status===CAND)return;const j=new Date(m.joined+"T00:00");if(isNaN(j))return;const e=new Date(j);e.setMonth(e.getMonth()+3);if(t<=e)return;
