@@ -4104,7 +4104,10 @@ function render(){try{onbVisit()}catch(e){}
   if(!u){$("#nav").innerHTML="";$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
-  $("#nav").innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?"on":""}${k==="report"?" gold":""}" onclick="${k==="votes"?"showVote=true":k==="drill"?"tab='drill';drillK=drillMainOf(drillYM(0))||drillK":"tab='"+k+"'"};render()">${l}${k==="mine"&&vidNewFor(me,vidWchKey).length?'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-left:3px;vertical-align:super"></span>':""}</button>`).join("");
+  const nvEl=$("#nav"),nvSl=nvEl.scrollLeft;
+  nvEl.innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?"on":""}${k==="report"?" gold":""}" onclick="${k==="votes"?"showVote=true":k==="drill"?"tab='drill';drillK=drillMainOf(drillYM(0))||drillK":"tab='"+k+"'"};render()">${l}${k==="mine"&&vidNewFor(me,vidWchKey).length?'<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#ef4444;margin-left:3px;vertical-align:super"></span>':""}</button>`).join("");
+  nvEl.scrollLeft=nvSl;   /* 탭을 누르면 그 탭이 가운데로 오도록 부드럽게 이동 (다시 그려도 스크롤 위치 유지) */
+  setTimeout(()=>{try{const b=nvEl.querySelector("button.on");if(!b)return;const nr=nvEl.getBoundingClientRect(),br=b.getBoundingClientRect(),x=nvEl.scrollLeft+(br.left-nr.left)-(nr.width-br.width)/2,mx=nvEl.scrollWidth-nvEl.clientWidth;nvEl.scrollTo({left:Math.max(0,Math.min(mx,x)),behavior:"smooth"})}catch(e){}},0);
   setTimeout(navUpd,0);setTimeout(fitRq,0);
   $("#view").innerHTML=V[tab]();
   try{bfRun()}catch(e){}
