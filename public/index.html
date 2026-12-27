@@ -36,12 +36,13 @@ nav button.on{background:var(--bg);color:var(--ink);font-weight:700}
 nav button.gold{color:#fde68a;font-weight:800;box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.75);background:transparent;border-radius:10px 10px 0 0;margin:0 2px}
 nav button.gold.on{background:var(--bg);color:var(--ink);font-weight:900;box-shadow:inset 0 -5px 0 #facc15,inset 1.5px 0 0 #facc15,inset -1.5px 0 0 #facc15,inset 0 1.5px 0 #facc15}
 nav button.gon{background:rgba(255,255,255,.16);color:#fff;font-weight:800;box-shadow:inset 0 -3px 0 var(--ball)}
-#subnav{display:flex;gap:6px;justify-content:center;overflow:hidden;max-height:0;opacity:0;padding:0;transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,padding .28s ease;background:rgba(0,0,0,.16);margin:0 -16px}
-#subnav.open{max-height:56px;opacity:1;padding:7px 16px}
-#subnav button{border:0;background:rgba(255,255,255,.1);color:#e3f0e8;font:inherit;font-size:13.5px;font-weight:600;padding:6px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
-#subnav button.on{background:var(--bg);color:var(--ink);font-weight:800}
-#subnav button.gold{color:#fde68a;box-shadow:inset 0 0 0 1.5px rgba(250,204,21,.75);background:transparent}
-#subnav button.gold.on{background:var(--bg);color:var(--ink);box-shadow:inset 0 -3px 0 #facc15,inset 0 0 0 1.5px #facc15}
+#subnav{position:relative;display:flex;gap:8px;justify-content:center;overflow:hidden;max-height:0;opacity:0;padding:0;transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .22s ease,padding .28s ease;background:var(--surface);margin:0 -16px;border-bottom:0 solid var(--ball)}
+#subnav.open{max-height:64px;opacity:1;padding:11px 16px 10px;border-bottom:4px solid var(--ball);overflow:visible}
+#subnav.open:before{content:"";position:absolute;top:-9px;left:var(--cx,50%);width:0;height:0;margin-left:-9px;border:9px solid transparent;border-top:0;border-bottom:9px solid var(--surface)}
+#subnav button{border:2px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:6px 15px;border-radius:99px;cursor:pointer;white-space:nowrap}
+#subnav button.on{background:var(--court);border-color:var(--court);color:#fff;font-weight:900;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+#subnav button.gold{color:#92400e;border-color:#facc15;background:#fef9c3}
+#subnav button.gold.on{background:var(--court);color:#fde68a;border-color:#facc15;box-shadow:0 0 0 2px #facc15,0 2px 6px rgba(0,0,0,.28)}
 #subnav.swap button{animation:subIn .3s cubic-bezier(.2,.8,.2,1) both}#subnav.swap button:nth-child(2){animation-delay:.04s}#subnav.swap button:nth-child(3){animation-delay:.08s}#subnav.swap button:nth-child(4){animation-delay:.12s}
 @keyframes subIn{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#subnav,#subnav button{transition:none!important;animation:none!important}}
@@ -4130,7 +4131,8 @@ function render(){try{onbVisit()}catch(e){}
       const was=sn.classList.contains("open"),chg=sn.dataset.g!==cg[0];
       if(sn.innerHTML!==h)sn.innerHTML=h;
       if(chg||!was){sn.dataset.g=cg[0];sn.classList.add("swap");clearTimeout(NAV_SW);NAV_SW=setTimeout(()=>sn.classList.remove("swap"),450)}
-      sn.classList.add("open")}else sn.classList.remove("open")}}
+      sn.classList.add("open");
+      setTimeout(()=>{try{const g=nvEl.querySelector("button.gon");if(!g)return;const sr=sn.getBoundingClientRect(),gr=g.getBoundingClientRect();sn.style.setProperty("--cx",Math.round(gr.left+gr.width/2-sr.left)+"px")}catch(e){}},0)}else sn.classList.remove("open")}}
   nvEl.scrollLeft=nvSl;   /* 탭을 누르면 그 탭이 가운데로 오도록 부드럽게 이동 (다시 그려도 스크롤 위치 유지) */
   setTimeout(()=>{try{const b=nvEl.querySelector("button.on,button.gon");if(!b)return;const nr=nvEl.getBoundingClientRect(),br=b.getBoundingClientRect(),x=nvEl.scrollLeft+(br.left-nr.left)-(nr.width-br.width)/2,mx=nvEl.scrollWidth-nvEl.clientWidth;nvEl.scrollTo({left:Math.max(0,Math.min(mx,x)),behavior:"smooth"})}catch(e){}},0);
   setTimeout(navUpd,0);setTimeout(fitRq,0);
