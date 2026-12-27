@@ -1595,14 +1595,14 @@ function anPhaseView(p){
 }
 /* 시간순(엑셀 위→아래) 흐름: 같은 종류가 3번 이상 연달아 나오면 "몰림". 범실(주황)=위축, 위닝(초록)=안정감·숙련도 */
 function anFlow(list){
-  const seqs=list.filter(x=>x.sq).map(x=>x.sq);if(!seqs.length)return null;
+  const lq=list.filter(x=>x.sq),seqs=lq.map(x=>x.sq),dates=lq.map(x=>(x.g&&x.g.date)||"");if(!seqs.length)return null;
   let mw=0,mu=0,cw=0,cu=0;
   seqs.forEach(q=>{(q.match(/W+|U+/g)||[]).forEach(r=>{if(r[0]==="W"){mw=Math.max(mw,r.length);if(r.length>=3)cw++}else{mu=Math.max(mu,r.length);if(r.length>=3)cu++}})});
   let msg="",short="";
   if(mu>=3&&mw>=3){msg=`위닝샷이 최대 ${mw}번 연속 몰린 구간도, 범실이 최대 ${mu}번 연속 몰린 구간도 있어 흐름에 따라 기복이 커요`;short="흐름에 따라 기복이 큼 (안정감과 위축이 교차)"}
   else if(mu>=3){msg=`주황 범실이 최대 ${mu}번 연속 몰려 심리적으로 위축된 모습이 보여요`;short=`범실이 ${mu}번 연속 몰려 심리적으로 위축된 모습`}
   else if(mw>=3){msg=`초록 위닝샷이 최대 ${mw}번 연속 몰려 심리적 안정감과 기술 숙련도가 높아요`;short=`위닝샷이 ${mw}번 연속 몰려 안정감·숙련도 높음`}
-  return {seqs,mw,mu,cw,cu,msg,short};
+  return {seqs,dates,mw,mu,cw,cu,msg,short};
 }
 /* 경기 진행별 위닝·에러 분포(누적): 경기마다 시간순(위→아래) 기록을 5등분해서 위닝(W)·에러(U)가 어느 시점에 많이 나왔는지 여러 경기를 합쳐 보여줘요. 기록이 2경기 이상·합계 10개 이상일 때만 */
 const AN_DB=["초반","초중반","중반","중후반","막판"];
@@ -1674,7 +1674,7 @@ function flowRows(q,per){const n=q.length,rows=Math.max(1,Math.ceil(n/Math.max(1
 function flowFit(){document.querySelectorAll(".flowg").forEach(el=>{const w=el.clientWidth;if(!w||el.dataset.fw==w)return;el.dataset.fw=w;const per=Math.max(6,Math.floor((w-6-7-2*14)/14));el.innerHTML=flowRows(el.dataset.q||"",per)})}
 function anFlowView(f){
   if(!f)return "";
-  const dots=f.seqs.map(q=>`<div class="flowg" data-q="${q}" style="margin:7px 0;padding:2px 0 2px 6px;border-left:3px solid rgba(128,128,128,.4)">${flowRows(q,20)}</div>`).join("");
+  const dl=d=>d?(+d.slice(5,7))+"/"+(+d.slice(8,10)):"",dots=f.seqs.map((q,i)=>`<div style="display:flex;align-items:flex-start;gap:6px;margin:7px 0"><div style="flex:none;width:34px;padding-top:4px;font-size:11px;font-weight:700;color:var(--muted);text-align:right;white-space:nowrap">${dl((f.dates||[])[i])}</div><div class="flowg" data-q="${q}" style="flex:1 1 0;min-width:0;padding:2px 0 2px 6px;border-left:3px solid rgba(128,128,128,.4)">${flowRows(q,20)}</div></div>`).join("");
   return `<div style="margin-top:10px"><div style="font-size:13px;font-weight:700;margin-bottom:4px">경기 흐름 <span style="font-weight:400;font-size:11px;color:var(--muted)">(<span style="color:#1d9a5b">■</span> 위닝 <span style="color:#e07b00">■</span> 범실 · 왼쪽→오른쪽 시간순)</span></div>${dots}${f.msg?`<p style="margin:6px 0 0;font-size:13px">${f.msg}</p>`:`<p style="margin:6px 0 0;font-size:13px;color:var(--muted)">같은 결과가 3번 이상 연달아 몰린 구간은 없어요</p>`}</div>`;
 }
 /* 코트(COURT)별 성적: 전체 5경기 이상이고 코트가 2곳 이상(각 2경기 이상)일 때만 */
