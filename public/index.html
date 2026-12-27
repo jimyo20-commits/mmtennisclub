@@ -2836,7 +2836,7 @@ const advTag=g=>{if(!(g.adv||g.advR))return"";const a=g.adv||0,fm=n=>(n>0?"+":""
 const vidTag=g=>g.video&&!isGuest()&&me?` <a class="tag" href="${esc(g.video)}" target="_blank" rel="noopener" onclick="event.stopPropagation();vidWatch('${g.id}')" style="font-size:10px;font-weight:800;vertical-align:middle;background:#fee2e2;color:#b91c1c;text-decoration:none">${vidIsNew(g)?"🆕 ":""}▶ 영상</a>`:"";
 function addMatch(){const g0=ed();if(g0?!canEditMatch(g0):!canAddMatch()){alert("경기 시작부터 종료 1시간 후까지만 입력할 수 있습니다. (그 외 시간에는 운영자만 가능)");editMatchId=null;render();return}
   /* 시간 종료 경기는 양쪽 점수 합이 4게임 이하이면 노게임: 기록을 남기지 않습니다 */
-  if($("#pt")&&$("#pt").checked&&(+$("#s1").value)+(+$("#s2").value)<=4){if(g0){S.matches=S.matches.filter(x=>x.id!==g0.id);if(S.recoFix&&S.recoFix[g0.date]&&!S.matches.some(x=>x.bonus&&x.date===g0.date))delete S.recoFix[g0.date],delete (S.recoLock||{})[g0.date];save()}editMatchId=null;render();alert("시간 종료 경기는 양쪽 점수 합이 4게임 이하이면 노게임이라 기록을 남기지 않아요.");return}
+  if($("#pt")&&$("#pt").checked&&(+$("#s1").value)+(+$("#s2").value)<=4){if(g0){S.matches=S.matches.filter(x=>x.id!==g0.id);if(S.recoFix&&S.recoFix[g0.date]&&!(S.recoOk&&S.recoOk[g0.date])&&!S.matches.some(x=>x.bonus&&x.date===g0.date))delete S.recoFix[g0.date],delete (S.recoLock||{})[g0.date];save()}editMatchId=null;render();alert("시간 종료 경기는 양쪽 점수 합이 4게임 이하이면 노게임이라 기록을 남기지 않아요.");return}
   const resolve=id=>{const v=$("#"+id).value;if(v!=="__new")return v;const nm=($("#"+id+"_n").value||"").trim();if(!nm)return "";const m=S.members.find(x=>x.name===nm);if(m)return m.id;let g=S.guests.find(x=>x.name===nm);if(!g){g={id:uid(),name:nm,photo:"",age:"",region:"",level:"",club:""};S.guests.push(g)}return g.id};
   const t1=[resolve("p1"),resolve("p1b")],t2=[resolve("p2"),resolve("p2b")],s1=+$("#s1").value,s2=+$("#s2").value,part=!!($("#pt")&&$("#pt").checked),mon=!!($("#mo")&&$("#mo").checked);
   if([...t1,...t2].some(x=>!x)||new Set([...t1,...t2]).size!==4){alert("복식 경기는 서로 다른 선수 4명을 선택해야 합니다.");return}
@@ -3101,7 +3101,9 @@ const recoSnap=g=>g.map(gm=>({A:gm.A.map(m=>m.id),B:gm.B.map(m=>m.id),diff:gm.di
 let RECO_LKB={};
 function recoLockLater(ds){if(RECO_LKB[ds])return;RECO_LKB[ds]=1;
   setTimeout(async()=>{try{
-    try{await syncPull()}catch(e){}
+    let okp=!SYNC.on;for(let k=0;k<4&&!okp;k++){try{okp=(await syncPull())===true}catch(e){}if(!okp)await new Promise(r=>setTimeout(r,700))}
+    if(!okp)return;   /* 서버 최신 상태를 확인하지 못하면 내 낡은 계산으로 덮어쓰지 않고, 다음에 다시 시도 */
+    if(S.recoOk&&S.recoOk[ds])return;   /* 운영자가 확정한 대진은 절대 건드리지 않음 */
     if(S.recoFix&&S.recoFix[ds]&&S.recoLock&&S.recoLock[ds])return;   // 다른 기기가 이미 고정함 → 그대로 사용
     const c=recoCalc0();if(!c||!c.games||c.u.ds!==ds||!voteClosed(ds))return;
     if(!S.recoFix)S.recoFix={};if(!S.recoLock)S.recoLock={};
@@ -3132,7 +3134,7 @@ function recoCalc0(T){
     return{u,ps:tp,games:recoMulti(tp,rate,"T|"+recoTest.seed+"|"+tp.map(m=>m.id).sort().join()),rate,shown,test:1}}
   const okK=recoOkGKeys(u.ds);
   if(!closed&&!isAdmin()&&!okK.length)return{u,ps,games:null,rate,shown,pending:true};   // 운영진은 마감 전에도 미리 보고 조율(일반 회원은 마감 시각에 공개). 단, 운영자가 게임별로 확정한 게임은 바로 공개
-  const fx=S.recoFix&&S.recoFix[u.ds];   // 당일 추천게임 경기가 입력되면 그날 추천 2게임을 고정
+  const fx=(S.recoOk&&S.recoOk[u.ds]&&S.recoOkFix&&S.recoOkFix[u.ds])||(S.recoFix&&S.recoFix[u.ds]);   // 당일 추천게임 경기가 입력되면 그날 추천 2게임을 고정
   if(fx){const mm=id=>S.members.find(x=>x.id===id)||(S.guests||[]).find(x=>x.id===id);const gm=fx.map(g=>({A:g.A.map(mm),B:g.B.map(mm),diff:g.diff||0}));
     if(okK.length&&!recoOkD(u.ds)&&gm.every(g=>g.A.concat(g.B).every(Boolean))){   // 게임별 확정: 확정한 게임은 참석이 바뀌어도 그대로, 나머지는 현재 참석자 기준으로 다시 맞춰요
       const isOk=g=>okK.includes(recoGKey(g)),valid=g=>g.A.concat(g.B).every(m=>ps.some(x=>x.id===m.id)),pub=!closed&&!isAdmin();
@@ -3207,10 +3209,10 @@ const recoLockMsg=()=>alert("확정된 추천매치예요.\n다시 짜려면 먼
 function recoConfirm(){if(!isAdmin()||recoTest.on)return;const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds;
   if(!confirm("지금 추천매치를 확정할까요?\n확정하면 참석 변동이나 다시 짜기로 바뀌지 않고, 이 화면과 경기 결과 입력 등 추천매치를 쓰는 모든 곳에 같은 조합이 쓰여요."))return;
   if(!S.recoFix)S.recoFix={};if(!S.recoLock)S.recoLock={};if(!S.recoOk)S.recoOk={};
-  S.recoFix[ds]=recoSnap(c.games);S.recoLock[ds]=1;S.recoOk[ds]=1;_rmC=null;save();render();if(SYNC.on)pushReco(ds)}
+  S.recoFix[ds]=recoSnap(c.games);S.recoLock[ds]=1;S.recoOk[ds]=1;if(!S.recoOkFix)S.recoOkFix={};S.recoOkFix[ds]=jclone(S.recoFix[ds]);_rmC=null;save();render();if(SYNC.on)pushReco(ds)}   /* 확정 대진은 recoOkFix에 따로 한 번 더 저장 → 다른 기기의 자동 고정 등으로 recoFix가 덮여도 확정 대진은 그대로 */
 function recoUnconfirm(){if(!isAdmin())return;const c=recoCalc();if(!c)return;const ds=c.u.ds;
   if(!confirm("확정을 취소할까요?\n취소하면 다시 짜기가 가능해져요. (지금 조합은 그대로 유지돼요)"))return;
-  if(S.recoOk)delete S.recoOk[ds];if(!voteClosed(ds)&&S.recoLock)delete S.recoLock[ds];save();render()}
+  if(S.recoOk)delete S.recoOk[ds];if(S.recoOkFix)delete S.recoOkFix[ds];if(!voteClosed(ds)&&S.recoLock)delete S.recoLock[ds];save();render()}
 const recoRedoCnt=(ds,i)=>{const v=((S.recoRedoG||{})[ds]||{})[i]||0;return Math.floor(v/100)===RECO_EPOCH?v%100:0};   /* 값 = 규칙번호*100 + 사용 횟수 */
 const recoRedoOkG=(u,i)=>true;   // 운영자는 투표 마감 전에도 경기 시작 전까지 횟수 제한 없이 다시 짤 수 있음
 const recoGKey=g=>recoKey(g.A.map(m=>m.id),g.B.map(m=>m.id));
@@ -3387,6 +3389,17 @@ function recoRedoG(i,all){if(!isAdmin())return;if(recoOkD((upcoming()[0]||{}).ds
   if(!pk){alert("다른 조합을 찾지 못했어요.");if(!all)render();return}
   if(!S.recoFix)S.recoFix={};const fx=S.recoFix[ds]=S.recoFix[ds]||recoSnap(cur);fx[i]=recoSnap([pk])[0];seen.push(recoGKey(pk));
   if(!S.recoRedoG)S.recoRedoG={};(S.recoRedoG[ds]=S.recoRedoG[ds]||{})[i]=RECO_EPOCH*100+Math.min(99,n);save();if(!all)render()}
+function recoRestoreBets(){if(!isAdmin())return;const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds,L=(S.bets||{})[ds]||[],keys=[];L.forEach(b=>{if(!keys.includes(b.key))keys.push(b.key)});
+  const mm=id=>S.members.find(x=>x.id===id)||(S.guests||[]).find(x=>x.id===id),dif=(A,B)=>Math.abs(A.reduce((t,m)=>t+c.rate(m),0)-B.reduce((t,m)=>t+c.rate(m),0))/2;
+  const rs=keys.map(k=>{const [a,b]=k.split("|").map(x=>x.split(","));const A=a.map(mm),B=b.map(mm);return A.concat(B).every(Boolean)?{A,B,diff:dif(A,B)}:null}).filter(Boolean);
+  if(!rs.length){alert("복구할 대진을 찾지 못했어요.");return}
+  const used=new Set(rs.flatMap(g=>g.A.concat(g.B).map(m=>m.id))),rest=c.games.filter(g=>!rs.some(r=>recoGKey(r)===recoGKey(g))&&!g.A.concat(g.B).some(m=>used.has(m.id))),out=[...rs,...rest].slice(0,Math.max(c.games.length,rs.length));
+  const nm=g=>g.A.map(m=>m.name).join("·")+" vs "+g.B.map(m=>m.name).join("·");
+  if(!confirm("배팅이 걸린 대진으로 되돌릴까요?\n"+out.map((g,i)=>(i+1)+"게임: "+nm(g)).join("\n")+"\n(배팅이 걸리지 않은 게임은 지금 대진을 유지해요)"))return;
+  if(!S.recoFix)S.recoFix={};if(!S.recoLock)S.recoLock={};S.recoFix[ds]=recoSnap(out);S.recoLock[ds]=1;
+  if(S.recoOk&&S.recoOk[ds]){if(!S.recoOkFix)S.recoOkFix={};S.recoOkFix[ds]=jclone(S.recoFix[ds])}
+  else{S.recoOkG=S.recoOkG||{};const o=S.recoOkG[ds]=S.recoOkG[ds]||{};rs.forEach(g=>{o[recoGKey(g)]=1})}   /* 배팅은 확정된 게임에만 열리므로, 복구한 게임은 확정 상태로 되돌려요 */
+  _rmC=null;save();render()}
 function recoRedoFresh(){if(!isAdmin())return;if(recoOkD((upcoming()[0]||{}).ds)){recoLockMsg();return}if(recoOkGKeys((upcoming()[0]||{}).ds).length){alert("확정한 게임이 있어서 완전 새로 짜기는 할 수 없어요.\n먼저 각 게임의 '확정 취소'를 눌러 주세요.");return}const c=recoCalc();if(!c||!c.games)return;const ds=c.u.ds,dn=c.games.filter(g=>recoDone(ds,g)).length;
   if(!confirm("추천 "+c.games.length+"게임을 전부 새로 짤까요?\n선수 구성·게임 종류·실력 차이까지 새로 뽑아요."+(dn?"\n(이미 입력된 "+dn+"게임의 '완료' 표시는 같은 조합이 다시 나올 때만 유지돼요)":"")+"\n지금 배정은 되돌릴 수 없어요."))return;
   S.recoSeed=S.recoSeed||{};S.recoSeed[ds]=1+Math.floor(Math.random()*900000);
@@ -3442,7 +3455,7 @@ function recoPanel0(){
       if(best){const r=H.opp[best.b.id+"|"+best.a.id];parts.push(`<span style="white-space:nowrap">상대전적 · <b>${esc(best.a.name)}</b> ${best.o.w}승 ${r?r.w:0}패 <b>${esc(best.b.name)}</b></span>`)}
       if(!(H.par[g.A[0].id+"|"+g.A[1].id])||!(H.par[g.B[0].id+"|"+g.B[1].id]))parts.push("처음 호흡을 맞추는 조합 포함");
       return parts.length?`<div style="margin-top:6px;font-size:11px;color:var(--muted);line-height:1.7">${parts.map(x=>`<div>💡 ${x}</div>`).join("")}</div>`:""})()}${betBox(u,i,g)}${recoGBtn(u,i,g)}</li>`}).join("");
-  return wrap(`${c.partial?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;line-height:1.5">✅ 운영자가 확정한 게임만 먼저 공개했어요. 나머지 게임은 출석 투표가 마감되면 공개돼요.</div>`:""}${isAdmin()&&!recoTest.on&&!recoOkD(u.ds)&&recoOkGKeys(u.ds).length?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700;line-height:1.5">✅ 확정한 게임은 투표 마감 전에도 회원에게 바로 공개되고 배팅이 열려요.</div>`:""}${isAdmin()&&!recoTest.on&&!recoOkD(u.ds)?`<div style="display:flex;gap:6px;margin:0 0 8px">${games.some(g=>!recoDone(u.ds,g))?`<button class="btn" style="flex:1;font-size:13px" onclick="recoRedoAll()">🔄 전체 다시 짜기<br><small style="font-weight:400">${games.length}게임 한꺼번에</small></button>`:""}<button class="btn" style="flex:1;font-size:13px;background:#16a34a;border-color:#16a34a;color:#fff" onclick="recoConfirm()">✅ 이 추천매치로 확정<br><small style="font-weight:400">참석이 바뀌어도 그대로</small></button></div>`:""}<ul class="list">${rows}</ul><details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0">매칭 설명 보기</summary><p style="margin:4px 0 0;font-size:12px;color:var(--muted)">상대 팀끼리 성별 구성을 맞추고, 실력(랭킹·보정 기록)에 최근 5경기 흐름·같이 뛴 성적·서로 맞붙은 전적까지 경기 결과를 함께 보고 참석 인원 안에서 가장 재미있을 조합을 골랐어요. 게임마다 서로 다른 선수로 짜고, 인원이 적으면 추천 게임 수를 줄여요.</p></details>`)}
+  return wrap(`${c.partial?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;line-height:1.5">✅ 운영자가 확정한 게임만 먼저 공개했어요. 나머지 게임은 출석 투표가 마감되면 공개돼요.</div>`:""}${(()=>{if(!isAdmin()||recoTest.on)return"";const ck=games.map(recoGKey),lost=[...new Set(((S.bets||{})[u.ds]||[]).map(b=>b.key))].filter(k=>!ck.includes(k));return lost.length?`<div style="margin:0 0 8px;padding:10px;border-radius:10px;background:#fee2e2;color:#991b1b;font-size:13px;font-weight:700;line-height:1.6">⚠️ 배팅이 걸린 대진 ${lost.length}개가 지금 대진과 달라요.<br><button class="btn" style="margin-top:6px;width:100%;background:#dc2626;border-color:#dc2626;color:#fff" onclick="recoRestoreBets()">🛟 배팅이 걸린 대진으로 되돌리기</button></div>`:""})()}${isAdmin()&&!recoTest.on&&!recoOkD(u.ds)&&recoOkGKeys(u.ds).length?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700;line-height:1.5">✅ 확정한 게임은 투표 마감 전에도 회원에게 바로 공개되고 배팅이 열려요.</div>`:""}${isAdmin()&&!recoTest.on&&!recoOkD(u.ds)?`<div style="display:flex;gap:6px;margin:0 0 8px">${games.some(g=>!recoDone(u.ds,g))?`<button class="btn" style="flex:1;font-size:13px" onclick="recoRedoAll()">🔄 전체 다시 짜기<br><small style="font-weight:400">${games.length}게임 한꺼번에</small></button>`:""}<button class="btn" style="flex:1;font-size:13px;background:#16a34a;border-color:#16a34a;color:#fff" onclick="recoConfirm()">✅ 이 추천매치로 확정<br><small style="font-weight:400">참석이 바뀌어도 그대로</small></button></div>`:""}<ul class="list">${rows}</ul><details style="margin-top:8px"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0">매칭 설명 보기</summary><p style="margin:4px 0 0;font-size:12px;color:var(--muted)">상대 팀끼리 성별 구성을 맞추고, 실력(랭킹·보정 기록)에 최근 5경기 흐름·같이 뛴 성적·서로 맞붙은 전적까지 경기 결과를 함께 보고 참석 인원 안에서 가장 재미있을 조합을 골랐어요. 게임마다 서로 다른 선수로 짜고, 인원이 적으면 추천 게임 수를 줄여요.</p></details>`)}
 function offPanel(){
   const rows=OFFICES.filter(o=>o!=="운영자").map(o=>{const ms=S.members.filter(m=>m.role===o);
     const people=ms.map(m=>`<span style="display:inline-flex;align-items:center;gap:6px;margin:3px 14px 3px 0">${av(m,36)}<b>${esc(m.name)}</b></span>`).join("");
@@ -4196,7 +4209,7 @@ function applyOpsS(st,ops){for(const op of ops){
 }return st}
 function ensureS(){
   ["sponsors","teamAwards","bookings","matches","awards","guests","purchases","members","exMembers","analysis"].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});
-  ["invites","tips","attend","votes","officers","meetOv","seasonHist","imports","recoFix","attDone","recoChg","recoLock","recoOk","recoOkG","recoGo","promo","voteNote","onb","bets","betAcc","betForce","betAccAdm","liveG","act"].forEach(k=>{if(!isObjC(S[k]))S[k]={}});
+  ["invites","tips","attend","votes","officers","meetOv","seasonHist","imports","recoFix","attDone","recoChg","recoLock","recoOk","recoOkFix","recoOkG","recoGo","promo","voteNote","onb","bets","betAcc","betForce","betAccAdm","liveG","act"].forEach(k=>{if(!isObjC(S[k]))S[k]={}});
   if(!S.drillMain||typeof S.drillMain!=="object")S.drillMain={};
   if(!S.drillSeed3){S.drillSeed3=1;S.drillMain["2026-12"]="V";S.drillMain["2027-01"]="R";setTimeout(()=>{try{save()}catch(e){}},400)}   /* 12월=발리, 1월=리턴 (서버 데이터에도 한 번 반영·저장) */
   if(!Array.isArray(S.schedule)||!S.schedule.length)S.schedule=[{day:6,start:"20:00",end:"23:00"},{day:0,start:"18:00",end:"21:00"}];
@@ -4249,7 +4262,7 @@ async function syncPull(){
   if(document.hidden)return;
   if(!SYNC.on){if(SYNC.retryInit&&!SYNC.initing){SYNC.initing=true;try{if(await syncInit()){render();setSyncStatus()}}catch(e){}SYNC.initing=false}return}
   if(SYNC.busy)return;
-  SYNC.busy=true;
+  SYNC.busy=true;let okk=false;
   try{
     const j=await apiS("GET");
     if(!j.same){
@@ -4257,9 +4270,10 @@ async function syncPull(){
       adoptS(j.state);applyOpsS(S,pending);ensureS();
       SYNC.rev=j.rev;SYNC.base=jclone(j.state);writeLocal();softRender();
     }
-    SYNC.err=false;SYNC.last=Date.now();
+    SYNC.err=false;SYNC.last=Date.now();okk=true;
   }catch(e){SYNC.err=true}
-  finally{SYNC.busy=false;setSyncStatus();if(SYNC.dirty){SYNC.dirty=false;syncKick()}}}
+  finally{SYNC.busy=false;setSyncStatus();if(SYNC.dirty){SYNC.dirty=false;syncKick()}}
+  return okk}
 document.addEventListener("focusout",()=>{if(SYNC.pendingRender){SYNC.pendingRender=false;setTimeout(()=>{if(!isTypingNow())render()},150)}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncPull()});
 window.addEventListener("focus",()=>syncPull());
