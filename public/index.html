@@ -3112,7 +3112,7 @@ function recoLockLater(ds){if(RECO_LKB[ds])return;RECO_LKB[ds]=1;
 function recoCalc(){let c=recoCalc0();
   if(c){const ds=c.u.ds;if(!S.recoFix)S.recoFix={};
     if(!S.recoLock)S.recoLock={};
-    if(c.games&&voteClosed(ds)&&(!S.recoFix[ds]||!S.recoLock[ds]))recoLockLater(ds)}   // 마감 후 처음 계산: 다른 기기가 먼저 고정했는지 확인한 뒤에만 고정
+    if(c.games&&voteClosed(ds)&&(!S.recoFix[ds]||!S.recoLock[ds])&&(isAdmin()||recoGrace(ds)))recoLockLater(ds)}   // 마감 후 처음 계산: 다른 기기가 먼저 고정했는지 확인한 뒤에만 고정
   return c}
 function recoCalc0(T){
   const u=upcoming()[0];if(!u)return null;
@@ -3134,6 +3134,10 @@ function recoCalc0(T){
     return{u,ps:tp,games:recoMulti(tp,rate,"T|"+recoTest.seed+"|"+tp.map(m=>m.id).sort().join()),rate,shown,test:1}}
   const okK=recoOkGKeys(u.ds);
   if(!closed&&!isAdmin()&&!okK.length)return{u,ps,games:null,rate,shown,pending:true};   // 운영진은 마감 전에도 미리 보고 조율(일반 회원은 마감 시각에 공개). 단, 운영자가 게임별로 확정한 게임은 바로 공개
+  if(closed&&!isAdmin()&&!okK.length&&!recoOkD(u.ds)&&!(S.recoFix&&S.recoFix[u.ds]&&S.recoLock&&S.recoLock[u.ds])&&!recoGrace(u.ds)){   // 운영자 폰이 대진표를 고정할 때까지 회원 화면은 계산하지 않고 기다려요 → 대진표가 왔다 갔다 하지 않아요
+    if(!RECO_TM[u.ds]){RECO_TM[u.ds]=1;const w=deadline(u.ds).getTime()+RECO_GRACE-Date.now()+800;setTimeout(()=>{try{render()}catch(e){}},Math.max(500,w))}
+    return{u,ps,games:null,rate,shown,pending:true,wait:true}}
+  if(!closed&&isAdmin()&&!RECO_TM["a"+u.ds]){RECO_TM["a"+u.ds]=1;const w=deadline(u.ds).getTime()-Date.now()+1500;if(w>0&&w<12*3600e3)setTimeout(()=>{try{render()}catch(e){}},w)}   // 운영자 폰: 마감 시각에 화면을 갱신해 바로 고정
   const fx=(S.recoOk&&S.recoOk[u.ds]&&S.recoOkFix&&S.recoOkFix[u.ds])||(S.recoFix&&S.recoFix[u.ds]);   // 당일 추천게임 경기가 입력되면 그날 추천 2게임을 고정
   if(fx){const mm=id=>S.members.find(x=>x.id===id)||(S.guests||[]).find(x=>x.id===id);const gm=fx.map(g=>({A:g.A.map(mm),B:g.B.map(mm),diff:g.diff||0}));
     if(okK.length&&!recoOkD(u.ds)&&gm.every(g=>g.A.concat(g.B).every(Boolean))){   // 게임별 확정: 확정한 게임은 참석이 바뀌어도 그대로, 나머지는 현재 참석자 기준으로 다시 맞춰요
@@ -3442,6 +3446,7 @@ function recoPanel0(){
   try{if(isMeetNow()&&!(recoTest.on&&isAdmin()))return""}catch(e){}
   const c=(recoTest.on&&isAdmin())?recoCalc0(true):recoCalc();if(!c)return"";const {u,ps,games,rate,shown}=c;
   const when=`${u.d.getMonth()+1}/${u.d.getDate()} (${DAYS[u.d.getDay()]}) ${fmtT(u.s.start)}`;
+  if(c.wait)return `<div class="panel"><h2>오늘의 추천매치</h2><p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">${when} 경기</p><div style="text-align:center;padding:14px 8px 10px"><div style="font-size:34px;line-height:1">⏳</div><div style="font-weight:800;margin-top:8px">대진표를 고정하고 있어요</div><div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7">운영자가 확정하는 대로 바로 공개돼요.<br>잠시 뒤에 다시 확인해 주세요 🎾</div></div></div>`;
   if(c.pending){const od=deadline(u.ds),ot=`${od.getMonth()+1}/${od.getDate()} (${DAYS[od.getDay()]}) ${fmtT(String(od.getHours()).padStart(2,"0")+":"+String(od.getMinutes()).padStart(2,"0"))}`;
    return `<div class="panel"><h2>오늘의 추천매치 <span style="display:inline-block;transform:rotate(-4deg);margin-left:6px;vertical-align:middle;font-family:'Nanum Pen Script','Gaegu',cursive;font-size:19px;font-weight:400;line-height:1.1;color:#16a34a;white-space:nowrap">실제로 경기 하면 승점이 2배!</span></h2><p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">${when} 경기</p><div style="text-align:center;padding:14px 8px 10px"><div style="font-size:34px;line-height:1">🎁</div><div style="font-weight:800;margin-top:8px">대진표는 아직 비밀이에요!</div><div style="font-size:13px;color:var(--muted);margin-top:6px;line-height:1.7">누구랑 붙을지 궁금하죠? 🎾<br>경기 1시간 전, 출석 투표가 마감되는<br><b style="color:#16a34a">${ot}</b>에 출석한 인원으로<br>짠~ 하고 공개됩니다.<br>그 전에 참석 투표 먼저 해두세요 😉</div></div></div>`}
   const wrap=b=>`<div class="panel"><h2>오늘의 추천매치 <span style="display:inline-block;transform:rotate(-4deg);margin-left:6px;vertical-align:middle;font-family:'Nanum Pen Script','Gaegu',cursive;font-size:19px;font-weight:400;line-height:1.1;color:#16a34a;white-space:nowrap">실제로 경기 하면 승점이 2배!</span></h2><p style="margin:-6px 0 8px;font-size:12px;color:var(--muted)">${when} 참석자 ${ps.length}명 기준 · 승 10점 · 무 4점 · 패 2점 · 하루 승점 상한 20점${recoOkD(u.ds)&&!recoTest.on?" · 운영자 확정":voteClosed(u.ds)&&!recoTest.on?" · 투표 마감으로 고정":""}</p>${recoOkD(u.ds)&&!recoTest.on?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#dcfce7;color:#166534;font-size:12px;font-weight:800;line-height:1.5;display:flex;align-items:center;gap:8px"><span style="flex:1">✅ 확정된 추천매치예요. 참석이 바뀌어도 이 조합 그대로 진행해요.</span>${isAdmin()?`<button class="btn ghost" style="flex:none;padding:3px 9px;font-size:12px" onclick="recoUnconfirm()">확정 취소</button>`:""}</div>`:""}${recoTest.on&&isAdmin()?`<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#fef3c7;color:#92400e;font-size:12px;font-weight:700;line-height:1.5">🧪 시험 모드 · 아래는 가짜 참석자 ${ps.length}명 기준이에요. 실제 투표·기록·고정에는 반영되지 않고 운영자에게만 보여요.</div>`:voteClosed(u.ds)||recoOkD(u.ds)?"":(()=>{const od=deadline(u.ds);return `<div style="margin:0 0 8px;padding:8px 10px;border-radius:10px;background:#eef2ff;color:var(--ind);font-size:12px;font-weight:700;line-height:1.5">👀 운영진 미리보기 · 일반 회원에게는 투표 마감(${od.getMonth()+1}/${od.getDate()} ${fmtT(String(od.getHours()).padStart(2,"0")+":"+String(od.getMinutes()).padStart(2,"0"))})에 공개돼요. 그 전까지 참석 변동에 따라 바뀌고, 다시 짜기로 조율할 수 있어요.</div>`})()}${b}${recoTestBar()}</div>`;
@@ -4088,6 +4093,8 @@ let gNote=null;function gNotice(t,m){gNote={t,m};render()}function gNoticeClose(
 let showVote=false;function closeVote(){showVote=false;render()}
 let voter="";
 const deadline=ds=>{const s=sessOn(ds)[0];if(!s)return null;return new Date(new Date(ds+"T"+s.start+":00").getTime()-3600000)};
+const RECO_GRACE=10*60*1000,RECO_TM={};   /* 마감 후 10분 동안은 운영자 폰의 대진표만 고정·공개 (그 뒤에도 운영자가 안 열었으면 회원 폰이 대신 고정) */
+const recoGrace=ds=>{const d=deadline(ds);return !!d&&Date.now()>=d.getTime()+RECO_GRACE};
 const voteClosed=ds=>{const d=deadline(ds);return !!d&&Date.now()>=d.getTime()};
 const voteLocked=ds=>voteClosed(ds)&&!isAdmin();
 const fmtDL=(ds,short)=>{const d=deadline(ds);if(!d)return"";const h=d.getHours(),mi=d.getMinutes();const t=`${h<12?"오전":"오후"} ${h>12?h-12:h}시${mi?" "+mi+"분":""}`;return short&&iso(d)===ds?t:`${d.getMonth()+1}/${d.getDate()} (${DAYS[d.getDay()]}) ${t}`};
