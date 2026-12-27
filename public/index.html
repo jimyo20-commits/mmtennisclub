@@ -2694,14 +2694,14 @@ function guestToMember(g,m){const mp=x=>x===g.id?m.id:x,mpa=a=>Array.isArray(a)?
 const CAND_DAYS=14,PRO_DAYS=30,VOTE_DAYS=7,VOTE_MIN=5;
 const dayDiff=(a,b)=>Math.round((new Date(b+"T00:00")-new Date(a+"T00:00"))/864e5);
 const promoVoters=id=>S.members.filter(m=>m.status==="정회원"&&m.id!==id);
-function promoTally(id){const c=((S.promo||{})[id]||{}).c||{},y=c.y||0,n=c.n||0,a=c.a||0,part=y+n+a;return {y,n,a,part,pass:part>=VOTE_MIN&&y*5>=part*4}}   /* 무기명: 누가 무엇을 눌렀는지는 저장하지 않고 '투표한 사람'과 '표 수'만 따로 저장 · 기권 포함 투표 인원의 80% 이상 찬성이면 통과 */
+function promoTally(id){const pv=(S.promo||{})[id]||{},ok=new Set(promoVoters(id).map(m=>m.id));let y=0,n=0,a=0;Object.entries(pv.votes||{}).forEach(([k,v])=>{if(!ok.has(k))return;if(v==="y")y++;else if(v==="n")n++;else a++});const part=y+n+a;return {y,n,a,part,pass:part>=VOTE_MIN&&y*5>=part*4}}   /* 화면에서는 무기명(누가 무엇을 눌렀는지 아무에게도 안 보이고 집계만 보임). 마감 전까지는 바꾸거나 취소할 수 있어요. 기권 포함 투표 인원의 80% 이상 찬성이면 통과 */
 function candToGuest(m){if(!m)return;const g=(m.cand&&m.cand.g)||{name:m.name,phone:m.phone||"",photo:m.photo||"",level:m.level||"",gender:m.gender||"",age:m.age||"",region:m.region||"",club:m.club||""};
   S.members=S.members.filter(x=>x.id!==m.id);if(!S.guests)S.guests=[];if(!S.guests.some(x=>x.id===m.id))S.guests.push({...g,id:m.id});if(S.promo)delete S.promo[m.id]}
 function promoTick(){if(!me)return;if(!S.promo)S.promo={};let ch=false;const t=today();
   S.members.slice().forEach(m=>{
     if(m.status===CAND&&m.cand&&dayDiff(m.cand.at,t)>=CAND_DAYS){candToGuest(m);ch=true;return}
     if(m.pro&&m.status==="준회원"){const pv=S.promo[m.id];
-      if(!pv&&dayDiff(m.pro.at,t)>=PRO_DAYS){S.promo[m.id]={start:t,voted:[],c:{y:0,n:0,a:0},st:"open"};ch=true}
+      if(!pv&&dayDiff(m.pro.at,t)>=PRO_DAYS){S.promo[m.id]={start:t,votes:{},st:"open"};ch=true}
       else if(pv&&pv.st==="open"&&dayDiff(pv.start,t)>=VOTE_DAYS){pv.st=promoTally(m.id).pass?"pass":"fail";ch=true}}});
   if(ch)save()}
 function guestToCand(id){if(!isAdmin())return;const g=(S.guests||[]).find(x=>x.id===id);if(!g)return;
@@ -2713,17 +2713,16 @@ function candToPro(id){if(!isAdmin())return;const m=S.members.find(x=>x.id===id)
   cfm(m.name+" 님을 '준회원'으로 전환할까요?\n회원 목록으로 옮겨지고, 한 달 뒤 정회원 투표가 자동으로 열려요.",()=>{m.status="준회원";m.pro={at:today()};m.joined=today();save();render()})}
 function proToGuest(id){if(!isAdmin())return;const m=S.members.find(x=>x.id===id);if(!m)return;
   cfm(m.name+" 님을 일반 게스트로 되돌릴까요?\n경기 기록과 분석은 그대로 남아요.",()=>{candToGuest(m);save();render()})}
-function promoStart(id){if(!isAdmin())return;if(!S.promo)S.promo={};S.promo[id]={start:today(),voted:[],c:{y:0,n:0,a:0},st:"open"};save();render()}
+function promoStart(id){if(!isAdmin())return;if(!S.promo)S.promo={};S.promo[id]={start:today(),votes:{},st:"open"};save();render()}
 function promoClose(id){if(!isAdmin())return;const pv=(S.promo||{})[id];if(!pv)return;cfm("지금 투표를 마감할까요?",()=>{pv.st=promoTally(id).pass?"pass":"fail";save();render()})}
 function promoConfirm(id){if(!isAdmin())return;const m=S.members.find(x=>x.id===id);if(!m)return;
   cfm(m.name+" 님을 정회원으로 확정할까요?",()=>{m.status="정회원";delete m.pro;m.evalDone=true;if((S.promo||{})[id])S.promo[id].st="done";save();render()})}
-function promoVote(id,v){const pv=(S.promo||{})[id];if(!pv||pv.st!=="open"||!me||!promoVoters(id).some(m=>m.id===me))return;if(!pv.voted)pv.voted=[];if(pv.voted.includes(me))return;
-  const L={y:"찬성",n:"반대",a:"기권"};cfm(mname(id)+" 님에게 '"+L[v]+"'으로 투표할까요?\n무기명 투표라 한 번 하면 바꾸거나 취소할 수 없어요.",()=>{if(!pv.c)pv.c={y:0,n:0,a:0};pv.voted.push(me);pv.c[v]=(pv.c[v]||0)+1;save();render()})}
+function promoVote(id,v){const pv=(S.promo||{})[id];if(!pv||pv.st!=="open"||!me||!promoVoters(id).some(m=>m.id===me))return;if(!pv.votes)pv.votes={};if(pv.votes[me]===v)delete pv.votes[me];else pv.votes[me]=v;save();render()}
 function promoCard(){if(!me||isGuest())return"";const u=S.members.find(m=>m.id===me);if(!u||u.status!=="정회원")return"";
   const L=Object.entries(S.promo||{}).filter(([id,pv])=>pv.st==="open"&&id!==me&&S.members.some(m=>m.id===id));if(!L.length)return"";
-  return L.map(([id,pv])=>{const m=S.members.find(x=>x.id===id),mine=(pv.voted||[]).includes(me),left=Math.max(0,VOTE_DAYS-dayDiff(pv.start,today())),tl=promoTally(id);
-    const b=(v,l,c)=>`<button class="btn ghost" style="flex:1;border-color:${c};color:${c}" onclick="promoVote('${id}','${v}')">${l}</button>`;
-    return `<div class="panel" style="border:2px solid #6366f1;background:linear-gradient(135deg,#eef2ff,#fff)"><h2 style="margin-bottom:4px;color:#3730a3">🗳 정회원 발탁 투표</h2><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${av(m,48)}<div><div style="font-size:17px;font-weight:900;color:#111">${esc(m.name)} 님</div><div style="font-size:12.5px;color:#555">준회원 ${PRO_DAYS}일을 마쳤어요 · 투표 마감 ${left?"D-"+left:"오늘"}</div></div></div><p style="margin:4px 0 8px;font-size:13px;color:#333">${esc(m.name)} 님을 정회원으로 맞이할까요? 투표는 <b>무기명</b>이라 누가 무엇을 눌렀는지 기록되지 않아요. 지금까지 ${tl.part}명이 참여했어요.</p>${mine?`<div style="padding:10px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:800;text-align:center">✅ 투표했어요. 결과는 마감 후 운영자가 확정해요</div>`:`<div style="display:flex;gap:6px">${b("y","👍 찬성","#16a34a")}${b("n","👎 반대","#dc2626")}${b("a","🤐 기권","#64748b")}</div>`}</div>`}).join("")}
+  return L.map(([id,pv])=>{const m=S.members.find(x=>x.id===id),mine=(pv.votes||{})[me],left=Math.max(0,VOTE_DAYS-dayDiff(pv.start,today())),tl=promoTally(id);
+    const b=(v,l,c)=>`<button class="btn ${mine===v?"":"ghost"}" style="flex:1;${mine===v?`background:${c};border-color:${c};color:#fff`:`border-color:${c};color:${c}`}" onclick="promoVote('${id}','${v}')">${l}</button>`;
+    return `<div class="panel" style="border:2px solid #6366f1;background:linear-gradient(135deg,#eef2ff,#fff)"><h2 style="margin-bottom:4px;color:#3730a3">🗳 정회원 발탁 투표</h2><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${av(m,48)}<div><div style="font-size:17px;font-weight:900;color:#111">${esc(m.name)} 님</div><div style="font-size:12.5px;color:#555">준회원 ${PRO_DAYS}일을 마쳤어요 · 투표 마감 ${left?"D-"+left:"오늘"}</div></div></div><p style="margin:4px 0 8px;font-size:13px;color:#333">${esc(m.name)} 님을 정회원으로 맞이할까요? 투표는 <b>무기명</b>이에요. 누가 무엇을 눌렀는지는 운영자를 포함해 누구에게도 보이지 않고, 집계만 운영자가 봐요. 마감 전까지는 다시 눌러 바꾸거나 같은 버튼을 한 번 더 눌러 취소할 수 있어요. 지금까지 ${tl.part}명이 참여했어요.</p>${mine?`<div style="margin-bottom:6px;font-size:12.5px;font-weight:800;color:#166534">✅ 내 선택: ${({y:"찬성",n:"반대",a:"기권"})[mine]} (나만 볼 수 있어요)</div>`:""}<div style="display:flex;gap:6px">${b("y","👍 찬성","#16a34a")}${b("n","👎 반대","#dc2626")}${b("a","🤐 기권","#64748b")}</div></div>`}).join("")}
 function promoPanel(){if(!isAdmin())return"";const rows=S.members.filter(m=>m.pro&&m.status==="준회원").map(m=>{const pv=(S.promo||{})[m.id],d=dayDiff(m.pro.at,today()),tl=promoTally(m.id);
     let st,btn="";
     if(!pv){st=`준회원 ${d}일째 · ${Math.max(0,PRO_DAYS-d)}일 뒤 정회원 투표가 자동으로 열려요`;btn=`<button class="btn ghost" style="padding:4px 10px" onclick="promoStart('${m.id}')">지금 투표 열기</button>`}
