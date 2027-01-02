@@ -2693,7 +2693,7 @@ votes(){
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 8px;text-align:center">${[["yes","참석","#2ea05a"],["maybe","미정","#8a948d"],["no","불참","#d93025"]].map(([k,l,c])=>`<div style="border:1.5px solid ${c};border-radius:10px;padding:6px 2px;color:${c}"><b style="font-size:20px;line-height:1.1;display:block">${cnt(k)}</b><span style="font-size:12px">${l}</span></div>`).join("")}</div>
     <div style="font-size:12px;color:var(--muted);margin:0 0 6px">미응답 ${S.members.length-cnt("yes")-cnt("maybe")-cnt("no")}명</div>
     ${[["yes","참석","#2ea05a","●"],["maybe","미정","#8a948d","○"],["no","불참","#d93025","●"]].map(([k,l,c,d])=>`<div style="border-left:4px solid ${c};background:rgba(128,128,128,.08);border-radius:0 10px 10px 0;padding:6px 10px;margin-bottom:6px;font-size:13px;line-height:1.7"><div style="font-weight:800;color:${c}">${d} ${l} ${cnt(k)}명</div>${nm(k)==="없음"?"<div>없음</div>":`<div class="cg">${nm(k)}</div>`}</div>`).join("")}</div><button class="btn off" style="margin-top:8px" onclick="copyList('${u.ds}')">카톡에 올릴 현황 복사</button>${smsBlock(u)}${invBlock(u)}${(attBox||isAdmin())?`<div style="border:2px solid #1d7a46;border-radius:12px;padding:10px 12px;margin-top:14px"><div style="font-weight:800;color:#1d7a46;margin-bottom:6px">✅ 최종 출석 확인</div>${attBox}${isAdmin()?(S.attDone[u.ds]?`<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-weight:700;color:var(--court)">✅ 최종 출석 확정 완료</span><button class="btn off" onclick="reopenAtt('${u.ds}')">다시 열기</button></div>`:attBlock(u)):""}</div>`:""}</div>`}).join("");
-  return `<div class="panel"><h2>참석 투표</h2><div class="row"><label>투표하는 회원<select ${isAdmin()?"":"disabled"} onchange="voter=this.value;render()">${S.members.map(m=>`<option value="${m.id}"${m.id===voter?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label></div><p class="empty" style="margin:10px 0 0">회원을 고른 뒤 각 경기의 참석·미정·불참을 누르세요. 같은 버튼을 다시 누르면 취소됩니다.</p></div>${cards}`;
+  return `<div class="panel"><h2>참석 투표 <button class="btn ghost" style="float:right;padding:3px 10px;font-size:12px;font-weight:600" onclick="voteIntro(1)">🎬 입장 연출 보기</button></h2><div class="row"><label>투표하는 회원<select ${isAdmin()?"":"disabled"} onchange="voter=this.value;render()">${S.members.map(m=>`<option value="${m.id}"${m.id===voter?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label></div><p class="empty" style="margin:10px 0 0">회원을 고른 뒤 각 경기의 참석·미정·불참을 누르세요. 같은 버튼을 다시 누르면 취소됩니다.</p></div>${cards}`;
 },
 dues(){
   const m0=ym();
@@ -3318,6 +3318,49 @@ function bfResult(G,mine,ds){if(!mine||mine.net==null||G.st!=="done")return"";co
   const win=net>0,big=win&&bfUpset(G),fx=bfFx(k),line=bfPick(win?BF_WIN:BF_LOSE,k);
   const bg=big?"linear-gradient(135deg,#f97316,#dc2626)":win?"linear-gradient(135deg,#16a34a,#15803d)":"linear-gradient(135deg,#64748b,#475569)";
   return `<div style="position:relative;overflow:hidden;margin-top:8px;padding:12px 10px;border-radius:14px;background:${bg};color:#fff;text-align:center;${fx?"animation:bfPop .5s ease-out both":""}">${fx?bfConfetti(win,big):""}${big?`<div style="font-size:15px;font-weight:900;letter-spacing:.5px">🔥 대이변 적중! 🔥</div><div style="font-size:11px;opacity:.9">대부분이 반대편에 걸었는데 혼자 맞췄어요</div>`:""}<div style="font-size:26px;font-weight:900;line-height:1.3">${win?"+":"-"}<b class="bfnum" data-to="${Math.abs(net)}" data-fx="${fx?1:0}">${fx?0:Math.abs(net)}</b>P</div><div style="font-size:13px;font-weight:700">${line}</div></div>`}
+/* 참석 투표 "센터코트 입장" 연출: 하루 한 번(투표 화면에 처음 들어갈 때), 화면을 누르면 바로 건너뜀 */
+let VIN_ON=false;
+function vinEnd(){const e=document.getElementById("vin");if(!e)return;e.style.transition="opacity .25s";e.style.opacity="0";setTimeout(()=>{try{e.remove()}catch(x){}VIN_ON=false},260)}
+function voteIntro(force){try{
+  if(VIN_ON||!showVote||!me||isGuest())return;const m=S.members.find(x=>x.id===me);if(!m)return;
+  const t=today();let last="";try{last=localStorage.getItem("mm_vin")||""}catch(e){}
+  if(!force){if(last===t)return;if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return}
+  try{localStorage.setItem("mm_vin",t)}catch(e){}
+  if(!document.getElementById("vinCss")){const st=document.createElement("style");st.id="vinCss";st.textContent=`
+#vin{position:fixed;inset:0;z-index:9999;background:#05120b;overflow:hidden;color:#fff;animation:vnOut .6s ease 4.3s forwards;cursor:pointer}
+#vin *{box-sizing:border-box}
+.vn-sky{position:absolute;inset:0;background:linear-gradient(#0a2a1a 0%,#0f4226 45%,#1b6b3a 100%);opacity:0;animation:vnFade .8s ease 1.1s forwards}
+.vn-crowd{position:absolute;left:0;right:0;top:0;height:40%;opacity:0;animation:vnFade .8s ease 1.2s forwards}
+.vn-crowd i{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff;animation:vnTw 1s ease-in-out infinite alternate}
+.vn-court{position:absolute;left:-45%;right:-45%;bottom:-4%;height:115%;transform:perspective(560px) rotateX(64deg);transform-origin:50% 100%;background:repeating-linear-gradient(90deg,#2b8a47 0 7%,#36a056 7% 14%);opacity:0;animation:vnFade .8s ease 1.1s forwards}
+.vn-court:before{content:"";position:absolute;inset:8% 16% 6%;border:4px solid rgba(255,255,255,.92)}
+.vn-court:after{content:"";position:absolute;left:50%;top:8%;bottom:6%;width:4px;margin-left:-2px;background:rgba(255,255,255,.92)}
+.vn-beam{position:absolute;left:50%;top:-10%;width:90%;height:120%;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 35%,rgba(255,255,220,.38),rgba(255,255,220,0) 62%);opacity:0;animation:vnFade 1.2s ease 1.2s forwards}
+.vn-door{position:absolute;top:0;bottom:0;width:50.4%;z-index:3;background:linear-gradient(#0b1d14,#03100a)}
+.vn-l{left:0;border-right:2px solid rgba(255,255,255,.5);animation:vnDL 1.1s cubic-bezier(.7,0,.2,1) .95s forwards}
+.vn-r{right:0;border-left:2px solid rgba(255,255,255,.5);animation:vnDR 1.1s cubic-bezier(.7,0,.2,1) .95s forwards}
+.vn-leak{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;z-index:4;background:#fff;box-shadow:0 0 22px 8px rgba(255,255,230,.85);opacity:0;animation:vnLeak .95s ease .1s forwards}
+.vn-t1{position:absolute;left:0;right:0;top:44%;text-align:center;z-index:5;font-weight:800;font-size:18px;letter-spacing:.08em;opacity:0;animation:vnT1 1s ease .15s forwards}
+.vn-sc{position:absolute;top:8%;left:50%;transform:translateX(-50%);z-index:5;background:#0f3d2b;border:2px solid #fff;border-radius:8px;padding:6px 16px;font-weight:800;font-size:14px;white-space:nowrap;opacity:0;animation:vnFade .6s ease 1.6s forwards}
+.vn-card{position:absolute;left:0;right:0;top:34%;z-index:5;text-align:center;opacity:0;animation:vnCard .9s cubic-bezier(.2,.9,.3,1.2) 1.9s forwards}
+.vn-ph{display:inline-block;border-radius:50%;box-shadow:0 0 0 4px #fff,0 0 34px 10px rgba(255,255,200,.7)}
+.vn-nm{margin-top:14px;font-size:26px;font-weight:900;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.vn-sub{margin-top:4px;font-size:15px;font-weight:700;color:#fde68a;letter-spacing:.06em}
+.vn-skip{position:absolute;left:0;right:0;bottom:4%;text-align:center;font-size:12px;opacity:.55;z-index:5}
+@keyframes vnFade{to{opacity:1}}
+@keyframes vnT1{0%{opacity:0;transform:translateY(8px)}35%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0}}
+@keyframes vnLeak{0%{opacity:0}40%{opacity:1}100%{opacity:0}}
+@keyframes vnDL{to{transform:translateX(-102%)}}
+@keyframes vnDR{to{transform:translateX(102%)}}
+@keyframes vnCard{from{opacity:0;transform:translateY(34px) scale(.88)}to{opacity:1;transform:none}}
+@keyframes vnTw{from{opacity:.15;transform:scale(.6)}to{opacity:1;transform:scale(1.5)}}
+@keyframes vnOut{to{opacity:0;visibility:hidden}}`;document.head.appendChild(st)}
+  const u=upcoming()[0],when=u?`${u.d.getMonth()+1}/${u.d.getDate()} (${DAYS[u.d.getDay()]}) ${fmtT(u.s.start)}`:"",
+    dots=Array.from({length:42},(_,i)=>`<i style="left:${(i*37+11)%97}%;top:${(i*53+7)%88}%;animation-delay:${((i*13)%10)/10}s;animation-duration:${.6+((i*7)%9)/10}s"></i>`).join("");
+  VIN_ON=true;const d=document.createElement("div");d.id="vin";d.onclick=vinEnd;
+  d.innerHTML=`<div class="vn-sky"></div><div class="vn-crowd">${dots}</div><div class="vn-court"></div><div class="vn-beam"></div><div class="vn-door vn-l"></div><div class="vn-door vn-r"></div><div class="vn-leak"></div><div class="vn-t1">🎙 곧 경기가 시작됩니다</div>${when?`<div class="vn-sc">센터코트 · ${when}</div>`:""}<div class="vn-card"><span class="vn-ph">${av(m,104)}</span><div class="vn-nm">${esc(m.name)} 선수</div><div class="vn-sub">센터코트에 입장합니다</div></div><div class="vn-skip">화면을 누르면 건너뛰어요</div>`;
+  document.body.appendChild(d);setTimeout(()=>{if(document.getElementById("vin")===d)vinEnd()},4950)
+}catch(e){VIN_ON=false}}
 function bfRun(){document.querySelectorAll(".bfnum[data-fx='1']").forEach(el=>{el.dataset.fx="0";const to=+el.dataset.to,t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/1100);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)};requestAnimationFrame(f)})}
 /* 날짜별·사람별 정산 집계 (무승부·한쪽만 걸린 환불 경기는 제외) */
 function bfSettled(){return Object.values(betGroups()).filter(G=>G.st==="done"&&!G.refund&&G.bets.length).sort((a,b)=>a.ds<b.ds?-1:a.ds>b.ds?1:a.key<b.key?-1:1)}
@@ -4158,6 +4201,7 @@ function render(){try{onbVisit()}catch(e){}
   setTimeout(navUpd,0);setTimeout(fitRq,0);
   $("#view").innerHTML=V[tab]();
   try{bfRun()}catch(e){}
+  try{voteIntro()}catch(e){}
   const sc=document.querySelector(".sheet");const st=sc?sc.scrollTop:0;
   $("#modal").innerHTML=showVote?`<div class="modal" onclick="if(event.target===this)closeVote()"><div class="sheet"><div style="position:sticky;top:-16px;z-index:5;display:flex;justify-content:space-between;align-items:center;margin:-16px -16px 12px;padding:14px 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)"><h2 style="margin:0">이번 경기, 참석하시나요?</h2><button class="btn ghost" onclick="closeVote()">닫기</button></div>${V.votes()}</div></div>`:"";
   if(pwOpen)$("#modal").innerHTML=pwView();
