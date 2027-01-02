@@ -55,6 +55,8 @@ body.navb main{padding-bottom:96px}
 #bnav button .bl{font-size:11.5px;font-weight:700;letter-spacing:-.01em}
 #bnav button.on{background:var(--ball);color:var(--ballink)}#bnav button.on .bi{filter:none;transform:translateY(-1px) scale(1.12)}#bnav button.on .bl{font-weight:900}
 #bnav button .dot{position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--court)}
+/* 미리보기 창(iframe)에서는 화면 맨 아래가 잘릴 수 있어, 같은 메뉴를 위쪽에 붙여 보여줌(실제 폰 브라우저에서는 맨 아래 고정) */
+body.navb.navt #bnav{position:sticky;top:0;bottom:auto;box-shadow:0 3px 8px rgba(0,0,0,.25)}body.navb.navt #navs{top:66px}body.navb.navt main{padding-bottom:60px}
 nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ball);outline-offset:1px}
 main{padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
@@ -164,8 +166,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 <div id="who" class="sub" style="display:flex;gap:10px;align-items:center;margin-top:-6px"></div>
 
 </div></header>
-<div id="navs"><div class="wrap"><div id="navw"><button id="navless" type="button" aria-label="이전 탭 보기" onclick="navMore(-1)">‹</button><nav id="nav"></nav><button id="navmore" type="button" aria-label="다음 탭 보기" onclick="navMore()">›</button></div><div id="subnav"></div></div></div>
-<div id="bnav"></div>
+<div id="bnav"></div><div id="navs"><div class="wrap"><div id="navw"><button id="navless" type="button" aria-label="이전 탭 보기" onclick="navMore(-1)">‹</button><nav id="nav"></nav><button id="navmore" type="button" aria-label="다음 탭 보기" onclick="navMore()">›</button></div><div id="subnav"></div></div></div>
 <main><div class="wrap" id="view"></div></main>
 <div id="syncst" style="text-align:center;font-size:11px;color:var(--muted);padding:4px 0 18px"></div>
 <div id="modal"></div>
@@ -4235,7 +4236,7 @@ function render(){try{onbVisit()}catch(e){}
   try{actTick()}catch(e){}
   const u=S.members.find(m=>m.id===me)||(isGuest()?(S.guests||[]).find(g=>g.id===me):null);
   $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?meStrip(u):"";
-  document.body.classList.toggle("navb",!!NAV_BOT);if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
+  document.body.classList.toggle("navb",!!NAV_BOT);document.body.classList.toggle("navt",!!NAV_BOT&&(()=>{try{return window.top!==window}catch(e){return true}})());if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
   const nvEl=$("#nav"),nvSl=nvEl.scrollLeft;
