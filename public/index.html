@@ -90,9 +90,9 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 .cbx:before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.18),rgba(0,0,0,0) 35%,rgba(0,0,0,.12))}
 .cbr{position:relative;display:flex;justify-content:center;gap:2px}
 .cbr+.cbr{margin-top:6px}
-.cb{flex:none;width:25%;max-width:84px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;color:#fff;font:inherit}
+.cb{flex:none;width:25%;max-width:84px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;padding:0;cursor:pointer;color:#fff;font:inherit}
 .cb>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.6);line-height:1.15}
-.cb .cbav{border-radius:50%;box-shadow:0 0 0 2px #fff,0 3px 6px rgba(0,0,0,.45);display:inline-flex}
+.cb .cbav{border-radius:50%;box-shadow:0 0 0 2px #dfe95c,0 0 0 3.5px rgba(22,64,30,.55),0 4px 7px rgba(0,0,0,.5);display:inline-flex}
 .cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px 8px;margin-top:4px}.cg.gw{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.cg>button{margin:0!important;min-width:0;white-space:nowrap;text-align:left;overflow:visible}
 .anbounce{display:inline-block;animation:anbn 1.1s ease-in-out infinite}.anfx{position:absolute;font-size:15px;opacity:.85;animation:anfx 2s ease-in-out infinite}
 @keyframes anbn{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-7px) rotate(10deg)}}@keyframes anfx{0%,100%{transform:scale(.8);opacity:.35}50%{transform:scale(1.25);opacity:1}}
@@ -307,11 +307,11 @@ const MEDAL_STOPS={1:[[0,"#7a5a00"],[.28,"#e8b923"],[.5,"#fff1a8"],[.7,"#d4a017"
 const medalTxt=r=>MEDAL_BG[r]?`background:${MEDAL_BG[r]};-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:800;filter:drop-shadow(0 .6px 0 rgba(0,0,0,.28))`:"";
 function rankOf(m){const st=stats();if(!st[m.id])return 0;const pl=x=>x.status!=="휴회원"&&st[x.id]&&st[x.id].w+st[x.id].l+st[x.id].d>0;if(!pl(m))return 0;return 1+S.members.filter(x=>pl(x)&&rkBetter(st[x.id],st[m.id])).length}
 function courtBox(ms,ds){
-  if(!ms.length)return "";const at=(S.attend[ds]||{}),rows=[];let i=0,w=4;
-  while(i<ms.length){const left=ms.length-i;const n=Math.min(left,w);rows.push(ms.slice(i,i+n));i+=n;w=w===4?3:4}
-  const R=rows.length;
-  return `<div class="cbx">${rows.map((r,ri)=>{const t=R>1?ri/(R-1):1,sz=Math.round(34+t*10),fs=(10.5+t*1.5).toFixed(1);
-    return `<div class="cbr">${r.map(m=>`<button class="cb" onclick="openProfile('${m.id}')" aria-label="${esc(m.name)} 프로필 보기" style="font-size:${fs}px${m.status==="휴회원"?";opacity:.75":""}"><span class="cbav">${av(m,sz,at[m.id])}</span><span>${esc(m.name)}${at[m.id]?" ✓":""}</span></button>`).join("")}</div>`}).join("")}</div>`}
+  if(!ms.length)return "";const at=(S.attend[ds]||{}),rows=[];const big=ms.length>15;let i=0,w=big?5:4;
+  while(i<ms.length){const left=ms.length-i;const n=Math.min(left,w);rows.push(ms.slice(i,i+n));i+=n;w=big?(w===5?4:5):(w===4?3:4)}
+  const R=rows.length,k=Math.max(.72,Math.min(1,1-(ms.length-8)*.028));
+  return `<div class="cbx">${rows.map((r,ri)=>{const t=R>1?ri/(R-1):1,sz=Math.round((34+t*10)*k),fs=((10.5+t*1.5)*(.88+.12*k)).toFixed(1);
+    return `<div class="cbr">${r.map(m=>`<button class="cb" onclick="openProfile('${m.id}')" aria-label="${esc(m.name)} 프로필 보기" style="width:${big?20:25}%;font-size:${fs}px${m.status==="휴회원"?";opacity:.75":""}"><span class="cbav">${av(m,sz,at[m.id])}</span><span>${esc(m.name)}${at[m.id]?" ✓":""}</span></button>`).join("")}</div>`}).join("")}</div>`}
 function nameR(m){const r=rankOf(m);return MEDAL_BG[r]?`<span style="${medalTxt(r)}">${esc(m.name)}</span>`:esc(m.name)}
 /* 랭킹 기준(여자3+남자1 경기에서 남자팀이 이기면 그 남자는 승 3점): 승점(승 5 · 무 2 · 패 1, 시간 종료 미완료 경기는 이기던 팀 2 · 동점 각 1 · 패 0, 당일 추천게임은 2배: 승 10 · 무 4 · 패 2) 순, 동률이면 승률(무승부 제외) 순 */
 /* 출석률 70% 이하는 부족한 %만큼 승점 차감(예: 출석률 10% → 60% 차감). s.f = 남는 비율 */
