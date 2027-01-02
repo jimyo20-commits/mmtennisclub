@@ -46,6 +46,7 @@ nav button.gon{background:var(--ball);color:var(--ballink);font-weight:900;box-s
 #subnav.swap button{animation:subIn .3s cubic-bezier(.2,.8,.2,1) both}#subnav.swap button:nth-child(2){animation-delay:.04s}#subnav.swap button:nth-child(3){animation-delay:.08s}#subnav.swap button:nth-child(4){animation-delay:.12s}
 @keyframes subIn{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#subnav,#subnav button{transition:none!important;animation:none!important}}
+body.nfy #bw{bottom:calc(56px + env(safe-area-inset-bottom,0px))}body.nfy.navb main{padding-bottom:210px}/* Netlify 배지가 메뉴를 가리지 않도록 운영 주소에서는 메뉴를 위로 */
 /* 색 통일(하단 메뉴 미리보기와 함께): 짙은 숲색 + 테니스공 라임 + 연한 세이지 배경 */
 @media (prefers-color-scheme:light){html:not([data-theme="dark"]) body.navb{--bg:#edf2e8;--line:#d3dfcc;--court:#10281d;--ball:#d4ff32;--ballink:#0f2419;--muted:#5f7368;--sh:0 1px 2px rgba(16,40,29,.08),0 6px 18px rgba(16,40,29,.09)}}
 html[data-theme="light"] body.navb{--bg:#edf2e8;--line:#d3dfcc;--court:#10281d;--ball:#d4ff32;--ballink:#0f2419;--muted:#5f7368;--sh:0 1px 2px rgba(16,40,29,.08),0 6px 18px rgba(16,40,29,.09)}
@@ -4254,7 +4255,7 @@ let NAVG=[],NAVFLAT=[],NAV_LAST={},NAV_SW=0;
 function bmapClose(){const e=document.getElementById("bmap");if(e)e.remove()}
 function bmapToggle(){if(document.getElementById("bmap")){bmapClose();return}
   const d=document.createElement("div");d.id="bmap";d.onclick=e=>{if(e.target===d)bmapClose()};const TL=Object.fromEntries(TABS);
-  d.innerHTML=`<div class="sh" style="margin-bottom:${(document.getElementById("bw")||{}).offsetHeight+16||90}px"><h3>메뉴 한눈에 보기</h3>${NAVG.map(g=>`<div class="gr"><b>${NAV_IC[g[0]]||"📄"} ${g[2].length>1?g[1]:TL[g[2][0]]}</b><div>${g[2].map(k=>`<button class="${k===tab?"on":""}" onclick="bmapClose();tabGo('${k}')">${NAV_SI[k]?NAV_SI[k]+" ":""}${TL[k]}${k===tab?'<span class="cur">✓ 현재</span>':""}</button>`).join("")}</div></div>`).join("")}<div class="qk"><button class="qt" onclick="bmapClose();document.getElementById('tbtn').click()">🏆 가상대회</button><button class="qv" onclick="bmapClose();document.getElementById('votebtn').click()">🗳️ 참석 투표</button></div></div>`;
+  d.innerHTML=`<div class="sh" style="margin-bottom:${(()=>{const w=document.getElementById("bw");return w?Math.round(innerHeight-w.getBoundingClientRect().top+8):90})()}px"><h3>메뉴 한눈에 보기</h3>${NAVG.map(g=>`<div class="gr"><b>${NAV_IC[g[0]]||"📄"} ${g[2].length>1?g[1]:TL[g[2][0]]}</b><div>${g[2].map(k=>`<button class="${k===tab?"on":""}" onclick="bmapClose();tabGo('${k}')">${NAV_SI[k]?NAV_SI[k]+" ":""}${TL[k]}${k===tab?'<span class="cur">✓ 현재</span>':""}</button>`).join("")}</div></div>`).join("")}<div class="qk"><button class="qt" onclick="bmapClose();document.getElementById('tbtn').click()">🏆 가상대회</button><button class="qv" onclick="bmapClose();document.getElementById('votebtn').click()">🗳️ 참석 투표</button></div></div>`;
   d.style.bottom="0";document.body.appendChild(d)}
 function tabGo(k){if(k==="drill"){tab="drill";drillK=drillMainOf(drillYM(0))||drillK}else tab=k;render()}
 function grpGo(gk){const g=NAVG.find(x=>x[0]===gk);if(!g)return;const k=g[2].includes(NAV_LAST[gk])?NAV_LAST[gk]:g[2][0];tabGo(k)}
@@ -4264,7 +4265,7 @@ function render(){try{onbVisit()}catch(e){}
   try{actTick()}catch(e){}
   const u=S.members.find(m=>m.id===me)||(isGuest()?(S.guests||[]).find(g=>g.id===me):null);
   $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?meStrip(u):"";
-  document.body.classList.toggle("navb",!!NAV_BOT);document.body.classList.toggle("navt",!!NAV_BOT&&(()=>{try{return window.top!==window}catch(e){return true}})());if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
+  document.body.classList.toggle("navb",!!NAV_BOT);document.body.classList.toggle("nfy",/netlify\.app$/.test(location.hostname));document.body.classList.toggle("navt",!!NAV_BOT&&(()=>{try{return window.top!==window}catch(e){return true}})());if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
   const nvEl=$("#nav"),nvSl=nvEl.scrollLeft;
