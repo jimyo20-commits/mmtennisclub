@@ -4265,7 +4265,7 @@ function render(){try{onbVisit()}catch(e){}
   try{actTick()}catch(e){}
   const u=S.members.find(m=>m.id===me)||(isGuest()?(S.guests||[]).find(g=>g.id===me):null);
   $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?meStrip(u):"";
-  document.body.classList.toggle("navb",!!NAV_BOT);document.body.classList.toggle("nfy",/netlify\.app$/.test(location.hostname));document.body.classList.toggle("navt",!!NAV_BOT&&(()=>{try{return window.top!==window}catch(e){return true}})());if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
+  document.body.classList.toggle("navb",!!NAV_BOT);document.body.classList.toggle("nfy",/netlify\.app$/.test(location.hostname)||!!window.FAKE_BADGE);document.body.classList.toggle("navt",!!NAV_BOT&&(()=>{try{return window.top!==window}catch(e){return true}})());if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
   const nvEl=$("#nav"),nvSl=nvEl.scrollLeft;
