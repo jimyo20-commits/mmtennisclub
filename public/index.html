@@ -46,6 +46,15 @@ nav button.gon{background:var(--ball);color:var(--ballink);font-weight:900;box-s
 #subnav.swap button{animation:subIn .3s cubic-bezier(.2,.8,.2,1) both}#subnav.swap button:nth-child(2){animation-delay:.04s}#subnav.swap button:nth-child(3){animation-delay:.08s}#subnav.swap button:nth-child(4){animation-delay:.12s}
 @keyframes subIn{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#subnav,#subnav button{transition:none!important;animation:none!important}}
+/* 하단 고정 메뉴(미리보기 전용: 운영 주소가 아닐 때만 켜짐) */
+body.navb #navw{display:none}body.navb #navs{padding:0;box-shadow:none}body.navb #subnav.open{padding:10px 16px 11px}
+body.navb main{padding-bottom:96px}
+#bnav{display:none}body.navb #bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;background:var(--court);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -4px 14px rgba(0,0,0,.28);justify-content:center;gap:2px}
+#bnav button{flex:1;max-width:120px;min-width:0;border:0;background:transparent;color:#cfe3d8;font:inherit;padding:6px 2px 5px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+#bnav button .bi{font-size:22px;line-height:1.15;filter:grayscale(.55) brightness(1.1);transition:transform .2s}
+#bnav button .bl{font-size:11.5px;font-weight:700;letter-spacing:-.01em}
+#bnav button.on{background:var(--ball);color:var(--ballink)}#bnav button.on .bi{filter:none;transform:translateY(-1px) scale(1.12)}#bnav button.on .bl{font-weight:900}
+#bnav button .dot{position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--court)}
 nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ball);outline-offset:1px}
 main{padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
@@ -156,6 +165,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 
 </div></header>
 <div id="navs"><div class="wrap"><div id="navw"><button id="navless" type="button" aria-label="이전 탭 보기" onclick="navMore(-1)">‹</button><nav id="nav"></nav><button id="navmore" type="button" aria-label="다음 탭 보기" onclick="navMore()">›</button></div><div id="subnav"></div></div></div>
+<div id="bnav"></div>
 <main><div class="wrap" id="view"></div></main>
 <div id="syncst" style="text-align:center;font-size:11px;color:var(--muted);padding:4px 0 18px"></div>
 <div id="modal"></div>
@@ -4214,6 +4224,7 @@ function navUpd(){const n=document.getElementById("nav"),b=document.getElementBy
   b.style.display=n.scrollWidth-n.clientWidth-n.scrollLeft>4?"flex":"none";a.style.display=n.scrollLeft>4?"flex":"none"}
 function navMore(d){const n=document.getElementById("nav");if(n)n.scrollBy({left:(d||1)*Math.max(120,n.clientWidth*.6),behavior:"smooth"})}
 /* 상위 탭(묶음) → 하위 탭. 안쪽 탭 이름(tab)은 그대로라서 기존 화면 이동 코드는 영향이 없어요 */
+const NAV_BOT=!/mmtenniscl\.netlify\.app$/.test(location.hostname),NAV_IC={home:"🏠",rec:"📊",club:"🎾",mine:"👤",members:"🛠️"};
 const NAV_GR=[["home","홈",["home"]],["rec","기록",["report","roster","analysis","matches"]],["club","클럽",["club","drill","guests"]],["mine","개인",["mine"]],["members","회원관리",["members"]]];
 let NAVG=[],NAVFLAT=[],NAV_LAST={},NAV_SW=0;
 function tabGo(k){if(k==="drill"){tab="drill";drillK=drillMainOf(drillYM(0))||drillK}else tab=k;render()}
@@ -4224,7 +4235,7 @@ function render(){try{onbVisit()}catch(e){}
   try{actTick()}catch(e){}
   const u=S.members.find(m=>m.id===me)||(isGuest()?(S.guests||[]).find(g=>g.id===me):null);
   $("#logo").src=LOGO;if(isAdmin())autoClassify();$("#votebtn").style.display=u?"":"none";$("#tbtn").style.display=u?"":"none";$("#tbtn").style.outline=tab==="tourney"?"3px solid #fff":"none";$("#who").innerHTML=u?meStrip(u):"";
-  if(!u){$("#nav").innerHTML="";$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
+  document.body.classList.toggle("navb",!!NAV_BOT);if(!u){$("#nav").innerHTML="";try{$("#bnav").innerHTML=""}catch(e){}$("#view").innerHTML=loginView();showVote=false;$("#modal").innerHTML="";return}
   const tabs=isGuest()?TABS.filter(([k])=>["home","club","drill","matches","analysis"].includes(k)):TABS.filter(([k])=>k!=="tourney"&&(isAdmin()||!["members","dues"].includes(k)));
   if(!tabs.some(([k])=>k===tab)&&!(tab==="tourney"&&!isGuest()))tab=tabs[0][0];
   const nvEl=$("#nav"),nvSl=nvEl.scrollLeft;
@@ -4233,6 +4244,7 @@ function render(){try{onbVisit()}catch(e){}
   tabs.forEach(([k,l])=>{if(!gs.some(g=>g[2].includes(k)))gs.push([k,l,[k]])});
   NAVG=gs;NAVFLAT=gs.flatMap(g=>g[2]);const cg=gs.find(g=>g[2].includes(tab));if(cg&&cg[2].length>1)NAV_LAST[cg[0]]=tab;
   nvEl.innerHTML=gs.map(g=>{const multi=g[2].length>1,on=g===cg;return `<button class="${on?(multi?"gon":"on"):""}" onclick="grpGo('${g[0]}')">${multi?g[1]:TL[g[2][0]]}${g[2].includes("mine")?dotMine:""}</button>`}).join("");
+  if(NAV_BOT){const bn=$("#bnav");if(bn)bn.innerHTML=gs.map(g=>{const on=g===cg;return `<button class="${on?"on":""}" aria-label="${g[2].length>1?g[1]:TL[g[2][0]]}" onclick="grpGo('${g[0]}')"><span class="bi">${NAV_IC[g[0]]||"📄"}</span><span class="bl">${g[2].length>1?g[1]:TL[g[2][0]]}</span>${g[2].includes("mine")&&dotMine?'<span class="dot"></span>':""}</button>`}).join("")}
   {const sn=$("#subnav");if(sn){if(cg&&cg[2].length>1){const h=cg[2].map(k=>`<button class="${k===tab?"on":""}" onclick="tabGo('${k}')">${k==="report"?"⭐ ":""}${TL[k]}${k==="mine"?dotMine:""}</button>`).join("");
       const was=sn.classList.contains("open"),chg=sn.dataset.g!==cg[0];
       if(sn.innerHTML!==h)sn.innerHTML=h;
