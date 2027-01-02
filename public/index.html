@@ -57,7 +57,7 @@ body.navb main{padding-bottom:96px}
 #bnav button .dot{position:absolute;top:4px;right:calc(50% - 20px);width:8px;height:8px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--court)}
 /* 미리보기 창(iframe)에서는 화면 맨 아래가 잘릴 수 있어, 폰 크기(780px)의 스크롤 창 안에서 보여줌: 그 창의 맨 아래에 메뉴가 고정됨(실제 폰 브라우저에서는 화면 전체 기준으로 고정) */
 body.navb.navt{height:780px;max-width:430px;margin:12px auto;overflow-y:auto;overflow-x:hidden;border-radius:26px;box-shadow:0 0 0 8px #1f2a24,0 10px 30px rgba(0,0,0,.4);position:relative;scrollbar-width:none}body.navb.navt::-webkit-scrollbar{display:none}
-html:has(body.navt){overflow:hidden;height:100%}body.navb.navt{display:flex;flex-direction:column;padding-bottom:0!important}body.navb.navt main{flex:1 0 auto;padding-bottom:24px}body.navb.navt #bnav{position:sticky;bottom:0;left:auto;right:auto;flex:none;margin-top:auto}
+@media(max-width:520px){body.navb.navt{height:100vh;height:100dvh;margin:0;border-radius:0;box-shadow:none;max-width:none}}html:has(body.navt){overflow:hidden;height:100%}body.navb.navt{display:flex;flex-direction:column;padding-bottom:0!important}body.navb.navt main{flex:1 0 auto;padding-bottom:24px}body.navb.navt #bnav{position:sticky;bottom:0;left:auto;right:auto;flex:none;margin-top:auto}
 nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ball);outline-offset:1px}
 main{padding:18px 16px 60px}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:18px}
