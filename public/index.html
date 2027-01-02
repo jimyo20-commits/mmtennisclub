@@ -46,6 +46,11 @@ nav button.gon{background:var(--ball);color:var(--ballink);font-weight:900;box-s
 #subnav.swap button{animation:subIn .3s cubic-bezier(.2,.8,.2,1) both}#subnav.swap button:nth-child(2){animation-delay:.04s}#subnav.swap button:nth-child(3){animation-delay:.08s}#subnav.swap button:nth-child(4){animation-delay:.12s}
 @keyframes subIn{from{opacity:0;transform:translateY(-8px) scale(.92)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#subnav,#subnav button{transition:none!important;animation:none!important}}
+/* 색 통일(하단 메뉴 미리보기와 함께): 짙은 숲색 + 테니스공 라임 + 연한 세이지 배경 */
+@media (prefers-color-scheme:light){html:not([data-theme="dark"]) body.navb{--bg:#edf2e8;--line:#d3dfcc;--court:#10281d;--ball:#d4ff32;--ballink:#0f2419;--muted:#5f7368;--sh:0 1px 2px rgba(16,40,29,.08),0 6px 18px rgba(16,40,29,.09)}}
+html[data-theme="light"] body.navb{--bg:#edf2e8;--line:#d3dfcc;--court:#10281d;--ball:#d4ff32;--ballink:#0f2419;--muted:#5f7368;--sh:0 1px 2px rgba(16,40,29,.08),0 6px 18px rgba(16,40,29,.09)}
+body.navb header{background:linear-gradient(160deg,#173b2b 0%,#10281d 70%)}
+body.navb .panel{border-radius:18px;border:1px solid rgba(16,40,29,.06)}
 /* 하단 고정 메뉴(미리보기 전용: 운영 주소가 아닐 때만 켜짐): 위줄=하위 탭(분할 버튼), 아랫줄=상위 메뉴 */
 body.navb #navw,body.navb #subnav{display:none!important}body.navb #navs{padding:0;box-shadow:none;min-height:0}
 body.navb main{padding-bottom:150px}
